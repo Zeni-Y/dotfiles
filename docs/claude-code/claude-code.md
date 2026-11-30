@@ -15,7 +15,7 @@ Claude Code に「毎回同じことを言い直さない」ための仕組み�
 6. [Nix で管理しないもの](#6-nix-で管理しないもの)
 7. [書き方の指針](#7-書き方の指針)
 8. [ハマりどころ](#8-ハマりどころ)
-9. [ほかのツールから user スコープのルールを足す](#9-ほかのツールから-user-スコープのルールを足す)
+9. [ほかのツールから user スコープのルールを追加する](#9-ほかのツールから-user-スコープのルールを追加する)
 
 ---
 
@@ -217,7 +217,7 @@ Nix も switch も要りません。
   Home Manager の `programs.claude-code.rulesDir` は `recursive = true` で配る実装です
   (モジュールのソースで確認。実機での確認は 9 章の手順)。以前この資料には
   「ディレクトリごと symlink されるので中にファイルを置けない」と書いていましたが、誤りでした。
-  ほかのツールが足すルールの置き方は [9 章](#9-ほかのツールから-user-スコープのルールを足す) にあります。
+  ほかのツールが追加するルールの置き方は [9 章](#9-ほかのツールから-user-スコープのルールを追加する) にあります。
   その場限りのルールは、引き続きリポジトリ側の `.claude/rules/` に書きます。
 - **`home/claude-code/rules/` に Markdown を足しただけでは配られない。**
   flake は git 管理下のファイルしか見ないので `git add` が要ります
@@ -232,7 +232,7 @@ Nix も switch も要りません。
 
 ---
 
-## 9. ほかのツールから user スコープのルールを足す
+## 9. ほかのツールから user スコープのルールを追加する
 
 dotfiles-nix 以外のツール (タスク管理ツールの `install` など) が、自分のルールを
 全プロジェクト共通で Claude Code に読ませたい場合の取り決めです。
@@ -243,7 +243,7 @@ dotfiles-nix 以外のツール (タスク管理ツールの `install` など) �
 | 形式 | 通常の Markdown ファイル 1 本。symlink でもよい。frontmatter の `paths:` も使える |
 | ファイル名 | `home/claude-code/rules/` にある名前 (`git-workflow.md` `git-worktree.md` `nix.md`) と重ねない。ツール名を含めると重なりにくい |
 | 更新 | ツールがいつでも上書きしてよい。`home-manager switch` は不要 |
-| 削除 | ツールが自分で消す。Home Manager は自分が置いていないファイルに触れない |
+| 削除 | ツールが自分で削除する。Home Manager は自分が置いていないファイルに触れない |
 
 仕組みは [8 章](#8-ハマりどころ) のとおり、`rules/` が通常のディレクトリで、
 Home Manager はその中の自分のファイルだけを symlink として管理しているためです。
@@ -258,7 +258,7 @@ dotfiles-nix 側のルール名を変えるか、ツール側のファイル名�
 
 ツールが Home Manager 管理外の固定パスに書き、dotfiles-nix が `mkOutOfStoreSymlink` で
 `~/.claude/rules/` からそこへリンクを張る方式も検討しました。
-`rules/` が最初から書き込める以上、ツールごとに dotfiles-nix へ宣言を足す手間が増えるだけなので
+`rules/` が最初から書き込める以上、ツールごとに dotfiles-nix へ宣言を追加する手間が増えるだけなので
 採用していません。
 
 ### 確かめ方
@@ -273,7 +273,7 @@ touch ~/.claude/rules/zz-probe.md && rm ~/.claude/rules/zz-probe.md && echo ok
 ```
 
 Claude Code に読まれているかは、セッション内の `/context` (Memory files) で確認します。
-Codex 側の取り決めは [codex.md 7 章](../codex/codex.md#7-ほかのツールから-user-スコープの指示を足す) にあります。
+Codex 側の取り決めは [codex.md 7 章](../codex/codex.md#7-ほかのツールから-user-スコープの指示を追加する) にあります。
 
 ---
 

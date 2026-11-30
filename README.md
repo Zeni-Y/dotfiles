@@ -376,11 +376,11 @@ push すればよい。この dotfiles 側は「無ければ starter を置く�
   詳細は [docs/claude-code/claude-code.md](docs/claude-code/claude-code.md)。
   同じ内容が `~/.codex/AGENTS.md` として Codex CLI にも配られる
   (連結しているのは `home/codex.nix`。詳細は [docs/codex/codex.md](docs/codex/codex.md))。
-- **ほかのツールから全プロジェクト共通のルールを足したい** → Claude Code は
+- **ほかのツールから全プロジェクト共通のルールを追加したい** → Claude Code は
   `~/.claude/rules/<名前>.md` に直接置き、Codex は `~/.codex/AGENTS.d/<名前>.md` に置いて
   `codex-agents-assemble` を実行する。取り決めは
-  [claude-code.md 9 章](docs/claude-code/claude-code.md#9-ほかのツールから-user-スコープのルールを足す) と
-  [codex.md 7 章](docs/codex/codex.md#7-ほかのツールから-user-スコープの指示を足す)。
+  [claude-code.md 9 章](docs/claude-code/claude-code.md#9-ほかのツールから-user-スコープのルールを追加する) と
+  [codex.md 7 章](docs/codex/codex.md#7-ほかのツールから-user-スコープの指示を追加する)。
 - **マシンを増やしたい** → `hosts/<name>.nix` を作り、`flake.nix` の outputs に登録。
 
 ---
