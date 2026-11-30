@@ -254,6 +254,10 @@ Home Manager は switch のたびに「自分の前の世代が置いた symlink
 `Existing file '~/.claude/rules/<名前>.md' would be clobbered` で止まります。
 dotfiles-nix 側のルール名を変えるか、ツール側のファイル名を変えてください。
 
+なお `~/.claude/settings.json`、`~/.claude/agents/`、`~/.claude/skills/`、`~/.claude/output-styles/`、
+`~/.gemini/` は dotfiles-nix が宣言していないため Home Manager の管理外で、ほかのツールが自由に書き込めます
+(`home/claude-code/default.nix` と Home Manager のモジュールのソースで確認)。
+
 ### 選ばなかった方式
 
 ツールが Home Manager 管理外の固定パスに書き、dotfiles-nix が `mkOutOfStoreSymlink` で

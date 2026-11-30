@@ -202,7 +202,10 @@ Claude Code 側は [claude-code.md 9 章](../claude-code/claude-code.md#9-ほか
 | 反映 | 置いた後に `codex-agents-assemble` を実行する (PATH に入っている)。実行しなくても次の `home-manager switch` で反映される |
 | 順序 | ファイル名のバイト順 (`LC_ALL=C`)。共通部分が常に先頭 |
 | 削除 | ファイルを削除して `codex-agents-assemble` を実行する |
-| サイズ | 共通部分と全ファイルの合計を、project の `AGENTS.md` と合わせて 32 KiB (`project_doc_max_bytes` のデフォルト値) 未満に収める。超えるとスクリプトが警告し、超えた分は読まれない |
+| サイズ | 共通部分と全ファイルの合計を、project の `AGENTS.md` と合わせて 32 KiB (`project_doc_max_bytes` のデフォルト値) 未満に収める。超えるとスクリプトが警告し、超えた分は読まれない。合計に project 側が含まれるかは公式ドキュメントの「combined size」という記述からの推測で、未確認 |
+
+サイズの目安：共通部分は元ファイルの合計で約 9 KB (2026-11 時点、`wc -c` で計測) です。
+ほかのツールの指示が 11 KB なら合計は約 20 KB で、project の `AGENTS.md` に使える残りは約 12 KB です。
 
 `~/.codex/AGENTS.md` に直接ブロックを差し込む方式は使えません。
 次の switch か `codex-agents-assemble` で作り直され、差し込んだ内容が消えるためです。
@@ -215,7 +218,7 @@ Claude Code 側は [claude-code.md 9 章](../claude-code/claude-code.md#9-ほか
   include や `@import` もありません (公式ドキュメントの AGENTS.md の章で確認)。
   そのため、ほかのツールの指示も同じ 1 枚に入れる必要があります。
 - `config.toml` の `model_instructions_file` は組み込みの指示そのものを置き換えるもので、
-  追加には使えません。`developer_instructions` は追加の指示を書ける項目ですが、
+  追加には使えません。`developer_instructions` は追加の指示を書ける項目とされていますが (未確認)、
   `config.toml` は Codex 自身も書き換えるファイルなので、ほかのツールまで書き込むと
   競合しやすく、採用していません。
 - `programs.codex.context` のままでは `AGENTS.md` が読み取り専用の symlink になり、
