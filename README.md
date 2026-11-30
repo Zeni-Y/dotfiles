@@ -376,6 +376,11 @@ push すればよい。この dotfiles 側は「無ければ starter を置く�
   詳細は [docs/claude-code/claude-code.md](docs/claude-code/claude-code.md)。
   同じ内容が `~/.codex/AGENTS.md` として Codex CLI にも配られる
   (連結しているのは `home/codex.nix`。詳細は [docs/codex/codex.md](docs/codex/codex.md))。
+- **ほかのツールから全プロジェクト共通のルールを足したい** → Claude Code は
+  `~/.claude/rules/<名前>.md` に直接置き、Codex は `~/.codex/AGENTS.d/<名前>.md` に置いて
+  `codex-agents-assemble` を実行する。取り決めは
+  [claude-code.md 9 章](docs/claude-code/claude-code.md#9-ほかのツールから-user-スコープのルールを足す) と
+  [codex.md 7 章](docs/codex/codex.md#7-ほかのツールから-user-スコープの指示を足す)。
 - **マシンを増やしたい** → `hosts/<name>.nix` を作り、`flake.nix` の outputs に登録。
 
 ---
@@ -422,7 +427,7 @@ push すればよい。この dotfiles 側は「無ければ starter を置く�
   (公開リポジトリでも ssh は認証必須)。新しいマシンでの鍵の設定と、
   cron / CI / コンテナなど agent を用意できない環境での逃げ道は
   [docs/git/github-ssh.md](docs/git/github-ssh.md)。
-- **`~/.claude/CLAUDE.md` と `~/.claude/rules/` は Nix store への symlink**なので、
+- **`~/.claude/CLAUDE.md` と `~/.claude/rules/` の中のファイルは Nix store への symlink**なので、
   その場で編集したり Claude Code の `#` で書き足したりはできない。共通ルールを直すときは
   `home/claude-code/` 側を編集して `git add` → `home-manager switch`。
   逆に `~/.claude/settings.json` と auto memory は Claude Code 自身が書くファイルなので

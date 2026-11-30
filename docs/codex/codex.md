@@ -14,6 +14,7 @@ Claude Code 側の考え方は [claude-code.md](../claude-code/claude-code.md) �
 4. [このリポジトリでの配り方](#4-このリポジトリでの配り方)
 5. [Nix で管理しないもの](#5-nix-で管理しないもの)
 6. [ハマりどころ](#6-ハマりどころ)
+7. [ほかのツールから user スコープの指示を足す](#7-ほかのツールから-user-スコープの指示を足す)
 
 ---
 
@@ -25,7 +26,7 @@ Claude Code 側の考え方は [claude-code.md](../claude-code/claude-code.md) �
 programs.codex = {
   enable = true;
   package = pkgs.codex;   # nixpkgs の Rust 実装。オーバーレイは不要
-  context = /* 後述の連結した文字列 */;   # → ~/.codex/AGENTS.md
+  # context は宣言しない。~/.codex/AGENTS.md は activation で組み立てる (4 章)
 };
 ```
 
@@ -108,14 +109,15 @@ Claude Code との違いは 2 点です。
 
 ```
 home/claude-code/CLAUDE.md            ─┐
-home/claude-code/rules/git-workflow.md ├─ 連結 ─→ ~/.codex/AGENTS.md (166 行)
-home/claude-code/rules/git-worktree.md ─┘
+home/claude-code/rules/git-workflow.md ├─ 連結 ─┐
+home/claude-code/rules/git-worktree.md ─┘       ├─→ ~/.codex/AGENTS.md (実ファイル)
+~/.codex/AGENTS.d/*.md (ほかのツール) ──────────┘
                                     ─→ ~/.claude/CLAUDE.md + ~/.claude/rules/
 ```
 
 ```nix
 # home/codex.nix (抜粋)
-context = lib.concatStringsSep "\n" (
+agentsMd = lib.concatStringsSep "\n" (
   [ preamble ] ++ map (path: toCodexBranch (readWithoutComments path)) [
     ./claude-code/CLAUDE.md
     ./claude-code/rules/git-workflow.md
@@ -138,6 +140,11 @@ context = lib.concatStringsSep "\n" (
 - 置換漏れは `assertions` で評価時に落とします (`nix flake check` で気付ける)。
   `claude/<topic>` の表記が変わって `toCodexBranch` が無言で何もしなくなる事故を防ぐためです
   (壊して確認済み)。
+- **`~/.codex/AGENTS.md` は Nix store への symlink ではなく実ファイルです。**
+  `programs.codex.context` を使わず、activation (`home.activation.codexAgentsMd`) が
+  `codex-agents-assemble` を実行して、上の共通部分の後ろに `~/.codex/AGENTS.d/*.md` を
+  名前順に連結して書き出します。ほかのツールが指示を足せるようにするためです
+  (→ [7 章](#7-ほかのツールから-user-スコープの指示を足す))。
 - **`rules/nix.md` は入れていません。** あれは `paths:` 付きで「`.nix` を読んだときだけ
   載る」前提のルールなので、常時載る AGENTS.md には重すぎます。`.nix` を Codex に
   触らせたいリポジトリでは、そのリポジトリ側の `AGENTS.md` に書きます。
@@ -169,18 +176,59 @@ context = lib.concatStringsSep "\n" (
 
 - **`codex update` は使わない。** バイナリは Nix store にあり書き込めません。
   上げるのは `nix flake update nixpkgs` (abbr: `nfu`) → `home-manager switch`。
-- **`~/.codex/AGENTS.md` は Nix store への symlink なので直接編集できない。**
-  直すのは `home/claude-code/` 側です。その場限りの指示はリポジトリの `AGENTS.md` に書きます。
-- **switch 前に実ファイルの `~/.codex/AGENTS.md` があると
-  `Existing file ... would be clobbered` で止まる。**
-  中身を `home/claude-code/` に取り込んでから元を消します
-  (→ [nix-concepts.md 7 章](../nix/nix-concepts.md#7-外部ツールによる変更を-nix-に取り込む))。
+- **`~/.codex/AGENTS.md` を直接編集しても、次の switch か `codex-agents-assemble` で消える。**
+  共通ルールは `home/claude-code/` 側、ほかのツールの指示は `~/.codex/AGENTS.d/` に置きます
+  (→ [7 章](#7-ほかのツールから-user-スコープの指示を足す))。その場限りの指示はリポジトリの `AGENTS.md` に書きます。
+- **この仕組みが生成していない実ファイルの `~/.codex/AGENTS.md` があると、
+  `AGENTS.md.bak` に退避してから書き直す。** 1 行目が `# 全体指示 (Codex)` かどうかで
+  見分けています。退避された中身は、必要なら `home/claude-code/` か `AGENTS.d/` に移します。
 - **ブランチの接頭辞は `codex/<topic>`** です (Claude Code は `claude/<topic>`)。
   共通ルール側の表記は `claude/<topic>` のままで、`home/codex.nix` が置換しています。
   共通ルールに新しくブランチ名を書くときは、この表記を崩さないでください
   (崩すと置換から漏れて `claude/` のまま Codex に配られます)。
 - **Claude Code と同じ worktree で同時に走らせない。** 片方の編集がもう片方の前提を壊します
   (→ [git-worktree.md](../git/git-worktree.md))。
+
+## 7. ほかのツールから user スコープの指示を足す
+
+dotfiles-nix 以外のツール (タスク管理ツールの `install` など) が、自分の指示を
+全プロジェクト共通で Codex に読ませたい場合の取り決めです。
+Claude Code 側は [claude-code.md 9 章](../claude-code/claude-code.md#9-ほかのツールから-user-スコープのルールを足す) にあります。
+
+| 項目 | 取り決め |
+| --- | --- |
+| 置き場所 | `$CODEX_HOME/AGENTS.d/<ツールが決める名前>.md` (既定 `~/.codex/AGENTS.d/`)。ディレクトリが無ければツールが作る |
+| 形式 | 通常の Markdown ファイル 1 本。そのまま `AGENTS.md` の末尾に連結される。HTML コメントも除去されずに Codex に読まれる |
+| 反映 | 置いた後に `codex-agents-assemble` を実行する (PATH に入っている)。実行しなくても次の `home-manager switch` で反映される |
+| 順序 | ファイル名のバイト順 (`LC_ALL=C`)。共通部分が常に先頭 |
+| 削除 | ファイルを消して `codex-agents-assemble` を実行する |
+| サイズ | 共通部分と全ファイルの合計を、project の `AGENTS.md` と合わせて 32 KiB (`project_doc_max_bytes` の既定) 未満に収める。超えるとスクリプトが警告し、超えた分は読まれない |
+
+`~/.codex/AGENTS.md` に直接ブロックを差し込む方式は使えません。
+次の switch か `codex-agents-assemble` で作り直され、差し込んだ内容が消えるためです。
+ツールの `install` は `AGENTS.d/` に書いてから `codex-agents-assemble` を呼ぶ形にしてください。
+
+### この方式にした理由
+
+- Codex が user スコープで読む指示は `$CODEX_HOME/AGENTS.md` の **1 枚だけ**です。
+  `AGENTS.override.md` は `AGENTS.md` を置き換えるだけで足し合わせず、
+  include や `@import` もありません (公式ドキュメントの AGENTS.md の章で確認)。
+  そのため、ほかのツールの指示も同じ 1 枚に入れる必要があります。
+- `config.toml` の `model_instructions_file` は組み込みの指示そのものを置き換えるもので、
+  追加には使えません。`developer_instructions` は追加の指示を書ける項目ですが、
+  `config.toml` は Codex 自身も書き換えるファイルなので、ほかのツールまで書き込むと
+  競合しやすく、採用していません。
+- `programs.codex.context` のままでは `AGENTS.md` が読み取り専用の symlink になり、
+  ほかのツールは書き込めません。
+
+### 確かめ方
+
+```bash
+mkdir -p ~/.codex/AGENTS.d
+printf '# probe\n' > ~/.codex/AGENTS.d/zz-probe.md
+codex-agents-assemble && tail -n 2 ~/.codex/AGENTS.md   # 末尾に "# probe" が出る
+rm ~/.codex/AGENTS.d/zz-probe.md && codex-agents-assemble
+```
 
 ---
 

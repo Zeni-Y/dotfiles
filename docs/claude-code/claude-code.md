@@ -15,6 +15,7 @@ Claude Code に「毎回同じことを言い直さない」ための仕組み�
 6. [Nix で管理しないもの](#6-nix-で管理しないもの)
 7. [書き方の指針](#7-書き方の指針)
 8. [ハマりどころ](#8-ハマりどころ)
+9. [ほかのツールから user スコープのルールを足す](#9-ほかのツールから-user-スコープのルールを足す)
 
 ---
 
@@ -168,7 +169,7 @@ Nix も switch も要りません。
 | --- | --- |
 | どのファイルが実際に読み込まれたか | セッション内で `/context` の **Memory files** |
 | 指示ファイルの一覧・編集 | セッション内で `/memory` |
-| 配られた実体 | `ls -l ~/.claude/CLAUDE.md ~/.claude/rules/` (Nix store への symlink) |
+| 配られた実体 | `ls -l ~/.claude/CLAUDE.md ~/.claude/rules/` (`rules/` は通常のディレクトリで、中のファイルが Nix store への symlink) |
 
 ---
 
@@ -212,8 +213,12 @@ Nix も switch も要りません。
 - **`~/.claude/CLAUDE.md` は Nix store への symlink なので直接編集できない。**
   セッション中に `#` で覚えさせようとしても書き込めません。共通ルールは
   dotfiles-nix 側を直して `home-manager switch`。その場の学習は auto memory に任せます。
-- **`~/.claude/rules/` は「ディレクトリごと」symlink される。** 中に手でファイルを置くことは
-  できません (確認済み)。その場限りのルールはリポジトリ側の `.claude/rules/` に書きます。
+- **`~/.claude/rules/` は通常のディレクトリで、symlink になるのは中のファイル 1 本ずつ。**
+  Home Manager の `programs.claude-code.rulesDir` は `recursive = true` で配る実装です
+  (モジュールのソースで確認。実機での確認は 9 章の手順)。以前この資料には
+  「ディレクトリごと symlink されるので中にファイルを置けない」と書いていましたが、誤りでした。
+  ほかのツールが足すルールの置き方は [9 章](#9-ほかのツールから-user-スコープのルールを足す) にあります。
+  その場限りのルールは、引き続きリポジトリ側の `.claude/rules/` に書きます。
 - **`home/claude-code/rules/` に Markdown を足しただけでは配られない。**
   flake は git 管理下のファイルしか見ないので `git add` が要ります
   (→ [git-worktree.md 9 章](../git/git-worktree.md#9-この構成-nix--flake--direnv-での注意))。
@@ -224,6 +229,51 @@ Nix も switch も要りません。
   `paths:` 付き rules は再注入されない。** 該当ファイルに触れた時点で再度読まれます。
 - **サブエージェントは親の auto memory を引き継がない。** 共有したい前提は
   CLAUDE.md か rules に書きます。
+
+---
+
+## 9. ほかのツールから user スコープのルールを足す
+
+dotfiles-nix 以外のツール (タスク管理ツールの `install` など) が、自分のルールを
+全プロジェクト共通で Claude Code に読ませたい場合の取り決めです。
+
+| 項目 | 取り決め |
+| --- | --- |
+| 置き場所 | `~/.claude/rules/<ツールが決める名前>.md` (`rules/` の直下) |
+| 形式 | 通常の Markdown ファイル 1 本。symlink でもよい。frontmatter の `paths:` も使える |
+| ファイル名 | `home/claude-code/rules/` にある名前 (`git-workflow.md` `git-worktree.md` `nix.md`) と重ねない。ツール名を含めると重なりにくい |
+| 更新 | ツールがいつでも上書きしてよい。`home-manager switch` は不要 |
+| 削除 | ツールが自分で消す。Home Manager は自分が置いていないファイルに触れない |
+
+仕組みは [8 章](#8-ハマりどころ) のとおり、`rules/` が通常のディレクトリで、
+Home Manager はその中の自分のファイルだけを symlink として管理しているためです。
+Home Manager は switch のたびに「自分の前の世代が置いた symlink」だけを片付けるので、
+ほかのツールが置いた実ファイルは残ります。
+
+**名前が重なった場合**は、次の `home-manager switch` が
+`Existing file '~/.claude/rules/<名前>.md' would be clobbered` で止まります。
+dotfiles-nix 側のルール名を変えるか、ツール側のファイル名を変えてください。
+
+### 選ばなかった方式
+
+ツールが Home Manager 管理外の固定パスに書き、dotfiles-nix が `mkOutOfStoreSymlink` で
+`~/.claude/rules/` からそこへリンクを張る方式も検討しました。
+`rules/` が最初から書き込める以上、ツールごとに dotfiles-nix へ宣言を足す手間が増えるだけなので
+採用していません。
+
+### 確かめ方
+
+```bash
+# rules/ がディレクトリで、中身が 1 本ずつ symlink になっていること
+ls -ld ~/.claude/rules
+ls -l ~/.claude/rules/
+
+# ファイルを置いて消せること
+touch ~/.claude/rules/zz-probe.md && rm ~/.claude/rules/zz-probe.md && echo ok
+```
+
+Claude Code に読まれているかは、セッション内の `/context` (Memory files) で確認します。
+Codex 側の取り決めは [codex.md 7 章](../codex/codex.md#7-ほかのツールから-user-スコープの指示を足す) にあります。
 
 ---
 

@@ -33,8 +33,15 @@
     #
     # `rules = { <名前> = <内容>; }` ではなく rulesDir にしているのは、
     # ルールを 1 本足すたびにこの .nix を編集しなくて済むようにするため。
-    # ディレクトリごと symlink されるだけなので追加は Markdown を置いて
-    # `git add` するだけで済む (flake は git 管理下のファイルしか見ない)。
+    # 追加は Markdown を置いて `git add` するだけで済む
+    # (flake は git 管理下のファイルしか見ない)。
+    #
+    # Home Manager は rulesDir を `recursive = true` で配るので、
+    # ~/.claude/rules/ 自体は通常のディレクトリで、中のファイルが 1 本ずつ
+    # Nix store への symlink になる。ほかのツールはこのディレクトリに自分の
+    # ファイルを足せる (取り決めは docs/claude-code/claude-code.md 9 章)。
+    # ここに置くファイル名は、ほかのツールが置くものと重ねないこと。
+    # 重なると switch が `would be clobbered` で止まる。
     rulesDir = ./rules;
 
     # ── ここで宣言していないもの ──

@@ -48,5 +48,13 @@ nix build .#homeConfigurations."zenimoto@macbook".activationPackage # 同 (macOS
   ただし `lua/plugins/*.lua` だけは `xdg.configFile` でファイル単位に配ってよい
   (lazy.nvim が読むだけなので read-only symlink で困らない)。ディレクトリごとは不可。
 - `programs.claude-code.settings` は宣言しない (`~/.claude/settings.json` は CLI が書く)。
+- `programs.codex.context` は宣言しない。`~/.codex/AGENTS.md` は `home/codex.nix` の
+  activation が `AGENTS.d/*.md` (ほかのツールが置く指示) と連結して実ファイルで書く。
+  context に戻すと symlink になり、ほかのツールの指示が消える。
+- `~/.claude/rules/` にほかのツールが置くファイルがある。`home/claude-code/rules/` に
+  足す名前はそれと重ねない (重なると switch が `would be clobbered` で止まる)。
+- Home Manager の `*Dir` / `recursive = true` は「ディレクトリごと symlink」ではなく
+  「実ディレクトリ + ファイル単位の symlink」になる。挙動を docs に書く前にモジュールの
+  ソース (`modules/programs/<name>/`) を読んで確かめる。
 - Nix 管理外の実ファイルと衝突する設定は `force = true` を検討する。
   `-b backup` は初回限りの回避策で、恒久対策には使わない。
