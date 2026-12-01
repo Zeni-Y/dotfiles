@@ -425,6 +425,23 @@ retire_unmanaged_fish() {
     done
 }
 
+# 以前の設定 (chezmoi 時代など) が fish_user_paths を universal 変数 (fish_variables に保存され、
+# 全セッションに効く) で持っていると、古いディレクトリが PATH に残り続ける。共有サーバーでは
+# 3 月に試した mise の shims が残り、~/.local/bin に無いコマンドが "No version is set for shim" で
+# 失敗した。この dotfiles は PATH を conf.d/00-dotfiles.fish で毎回組み立て、universal 変数は使わない
+# ので、中身を退避してから消す。要るディレクトリがあれば 00-dotfiles.fish に足す。
+retire_fish_user_paths() {
+    local vars="$HOME/.config/fish/fish_variables" saved
+    # fish -c で読むと conf.d が global で足した値が混ざるので、保存ファイルから直接読む。
+    # 値は \xHH でエスケープされ、要素の区切りは \x1e
+    saved=$(sed -n 's/^SETUVAR fish_user_paths://p' "$vars" 2>/dev/null || true)
+    [ -n "$saved" ] || return 0
+    mkdir -p "$BACKUP_DIR"
+    { printf '%b' "$saved" | tr '\036' '\n'; echo; } >"$BACKUP_DIR/fish_user_paths.txt"
+    fish -c 'set -e -U fish_user_paths'
+    warn "fish の universal 変数 fish_user_paths を消した (中身は ${BACKUP_DIR/#"$HOME"/\~}/fish_user_paths.txt)"
+}
+
 post_fish_plugins() {
     if ! has fish; then
         warn "fish が無いので fish プラグインを飛ばした"
@@ -432,6 +449,7 @@ post_fish_plugins() {
     fi
     log "fish プラグイン (fisher update ← ~/.config/fish/fish_plugins)"
     retire_unmanaged_fish
+    retire_fish_user_paths
     local plugins="$HOME/.config/fish/fish_plugins" want
     want=$(cat "$plugins")
     # shellcheck disable=SC2016
