@@ -53,7 +53,7 @@ Docker で nix-daemon の世話が要ることから、Nix をやめて次の 3 
 | CLI ツール | bat / eza / fzf / zoxide / direnv / gh / op (1Password) / lazygit / ripgrep / fd / jq / yq / yazi / btop / uv |
 | リポジトリ / worktree | ghq + gwq — clone も worktree も `~/ghq` に集約。`dev` で fzf 移動、`gwq add` / `gwq cd` は現在のシェルごと移動する ([docs/git/git-worktree.md](docs/git/git-worktree.md)) |
 | 秘密情報 | 1Password CLI (`op`) + direnv の `use op` — `.env` を平文で置かず、リポジトリには `op://…` の参照だけを置く ([docs/secrets/1password-direnv.md](docs/secrets/1password-direnv.md)) |
-| コーディングエージェント | Claude Code と Codex CLI。全プロジェクト共通の指示を **同じ内容で両方に配る** (`~/.claude/CLAUDE.md` + `~/.claude/rules/` / `~/.codex/AGENTS.md`) ([docs/claude-code/claude-code.md](docs/claude-code/claude-code.md), [docs/codex/codex.md](docs/codex/codex.md)) |
+| コーディングエージェント | Claude Code・Codex CLI・Antigravity CLI (`agy`。`install.sh tools` が Google の配布サーバーから入れる)。Claude Code と Codex には全プロジェクト共通の指示を **同じ内容で配る** (`~/.claude/CLAUDE.md` + `~/.claude/rules/` / `~/.codex/AGENTS.md`) ([docs/claude-code/claude-code.md](docs/claude-code/claude-code.md), [docs/codex/codex.md](docs/codex/codex.md)) |
 | 文書 | `hiraku` (リモートのファイルを手元のブラウザで見る)・日本語 LaTeX (latexmk)・LibreOffice での pptx 確認 |
 
 ---
@@ -63,7 +63,7 @@ Docker で nix-daemon の世話が要ることから、Nix をやめて次の 3 
 | 層 | 中身 | root | 置き場所 / 入れ方 |
 | --- | --- | --- | --- |
 | L0 システム | git・コンパイラ・ロケール・python3・socat・LibreOffice・日本語フォント | **要る** | `packages/apt*.txt` / `packages/Brewfile` → `scripts/system.sh` |
-| L1 ツール | fish / neovim / herdr / claude / codex など CLI 全般 | 要らない | `home/.config/mise/config.toml` → `./install.sh tools` (mise install + `~/.local/bin` へ symlink) |
+| L1 ツール | fish / neovim / herdr / claude / codex / agy など CLI 全般 | 要らない | `home/.config/mise/config.toml` → `./install.sh tools` (mise install + `~/.local/bin` へ symlink) |
 | L2 設定 | fish / git / herdr / wezterm / Claude の指示ファイルなど | 要らない | `home/` → `./install.sh link` (symlink) |
 | L3 生成物 | git の個人情報・Codex の AGENTS.md・fish プラグイン・gwq の fish 統合 | 要らない | `./install.sh env` / `./install.sh post` |
 
@@ -226,9 +226,20 @@ home-manager uninstall
 - **`claude update` / `herdr update` などの自己更新は使わない。** バージョンは mise が持っているので、
   入れ替わると `mise ls` と実体がずれる。Claude Code の自動更新は `DISABLE_AUTOUPDATER=1` で止めている。
   更新は `mise upgrade <tool>` の後に `./install.sh tools` (abbr の `mu` は全ツールでこの 2 つをまとめて実行)。
-- **共有サーバーで glibc が古いと、一部のビルド済みバイナリが動かない。** 静的リンク (musl) のもの
-  (mise 本体・fish・Rust 製の CLI の多く) は動く。neovim など glibc に動的リンクしたものは、
-  サーバーの glibc より新しい環境でビルドされていると起動しない (未確認。踏んだらここに追記する)。
+  例外は `agy` で、mise の管理外 (`install.sh tools` が無いときだけ入れる) なので更新は agy 自身に任せる。
+- **共有サーバーの glibc が古いと、一部のツールが動かない。** 31 ツールの大半は静的リンク (musl) を選んでいて
+  どこでも動く。glibc に動的リンクしているものと、要求する glibc の版 (2026-12 時点の実測):
+
+  | ツール | 要求する glibc | 動かない例 |
+  | --- | --- | --- |
+  | tree-sitter | 2.39 | Ubuntu 22.04 以前・RHEL 9 以前 (nvim-treesitter がパーサをビルドできない) |
+  | node | 2.28 | RHEL 7 / CentOS 7 (LSP と npm のツールも道連れ) |
+  | claude | 2.26 | RHEL 7 / CentOS 7 |
+  | nvim (neovim-releases) / uv | 2.17 | ほぼ無い |
+
+  bat / fd / ripgrep / eza / yazi は既定だと glibc 版 (bat は 2.39) が選ばれるので、
+  `home/.config/mise/config.toml` で Linux だけ musl 版を指定している。ツールを足したら
+  `readelf -lW <バイナリ> | rg INTERP` で動的リンクかを確かめ、musl 版があればそちらを選ぶ。
 - **`~/.claude/settings.json` と auto memory は管理外。** Claude Code 自身が書くファイル。
 
 Docker コンテナ固有のトラブルは

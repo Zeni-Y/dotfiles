@@ -27,12 +27,16 @@
 "aqua:fish-shell/fish-shell" = "latest"
 
 # ─── 検索・テキスト ───
-ripgrep = "latest"
-fd = "latest"
+# Linux (x64) では静的リンクの musl 版を明示的に選ぶ。レジストリ名 (aqua) や
+# github: の既定は glibc 版を選び、bat は glibc 2.39 (= Ubuntu 24.04) 以上を要求するため、
+# RHEL 8 (2.28) や Ubuntu 22.04 (2.35) の共有サーバーで動かない。
+# platforms.linux-x64 に限定しているので macOS では既定の選び方のまま。
+"github:BurntSushi/ripgrep" = { version = "latest", platforms = { linux-x64 = { asset_pattern = "ripgrep-*-x86_64-unknown-linux-musl.tar.gz" } } }
+"github:sharkdp/fd" = { version = "latest", platforms = { linux-x64 = { asset_pattern = "fd-*-x86_64-unknown-linux-musl.tar.gz" } } }
+"github:sharkdp/bat" = { version = "latest", platforms = { linux-x64 = { asset_pattern = "bat-*-x86_64-unknown-linux-musl.tar.gz" } } }
+"github:eza-community/eza" = { version = "latest", platforms = { linux-x64 = { asset_pattern = "eza_x86_64-unknown-linux-musl.tar.gz" } } }
 jq = "latest"
 yq = "latest"
-bat = "latest"
-eza = "latest"
 fzf = "latest"
 zoxide = "latest"
 pandoc = "latest"     # hiraku が markdown を HTML にするのに使う
@@ -48,8 +52,13 @@ direnv = "latest"
 1password = "latest"  # op
 
 # ─── エディタ ───
-neovim = "latest"
-node = "lts"          # mason 経由で入る LSP・フォーマッタの多くが node を要求する
+# 公式の Linux 版は glibc 2.34 以上を要求する。neovim-releases は同じ版を古い glibc (2.17) 向けに
+# ビルドし直したもの (neovim 公式の org が出している)。公開が本家より少し遅れることがある。
+"github:neovim/neovim-releases" = { version = "latest", os = ["linux"] }
+neovim = { version = "latest", os = ["macos"] }
+node = "lts"          # mason 経由で入る LSP・フォーマッタの多くが node を要求する。glibc 2.28 以上
+# glibc 2.39 以上を要求し、古い glibc 向けのビルドが無い。古い共有サーバーでは動かず、
+# nvim-treesitter がパーサをビルドできないので、ハイライトは従来の正規表現のものになる
 tree-sitter = "latest"
 "npm:bash-language-server" = "latest"
 "npm:pyright" = "latest"
@@ -67,5 +76,5 @@ bats = "latest"
 # ─── その他 ───
 uv = "latest"         # Python 本体は `uv python install` で入れる
 btop = "latest"
-yazi = "latest"
+"github:sxyazi/yazi" = { version = "latest", platforms = { linux-x64 = { asset_pattern = "yazi-x86_64-unknown-linux-musl.zip" } } }
 "aqua:tealdeer-rs/tealdeer" = "latest"   # tldr

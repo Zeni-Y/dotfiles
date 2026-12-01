@@ -306,7 +306,8 @@ bash-language-server と pyright は mise の `npm:` バックエンドでも入
   システムの vim (あれば) に落ちます。確実に nvim を使いたい箇所では `nvim` と書きます。
 - **mason が落としてくるバイナリは配布元のビルド済みバイナリ**です。
   普通の Ubuntu / macOS では問題ありませんが、glibc の古い共有サーバでは
-  起動できないものがあるかもしれません (未確認)。その場合は mason を使わず、必要な LSP を
+  起動できないものがあるかもしれません (未確認)。nvim 本体は古い glibc (2.17) 向けのビルドを、
+  tree-sitter は 2.39 以上を要求するものを入れています (→ README の「既知のハマりどころ」)。その場合は mason を使わず、必要な LSP を
   `home/.config/mise/config.toml` に足して (`npm:` バックエンドなど) `lspconfig` から使うのが確実です。
 - **`:checkhealth` の警告をまず読む**。外部コマンド不足は、fd / ripgrep / lazygit なら
   mise (`home/.config/mise/config.toml`)、gcc / make / unzip なら L0 (`packages/apt.txt`) の問題です。

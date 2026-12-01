@@ -113,7 +113,6 @@ worktree から実行すると symlink の先が worktree になり、worktree �
 
 - **ビット単位の再現性と世代のロールバック。** 代わりに設定は git の履歴で戻す。ツールは `mise use <tool>@<ver>` で戻す。
 - **nix-direnv (`use flake`)。** プロジェクトの開発環境は mise の `mise.toml` (プロジェクトごと) に寄せる。
-- **Antigravity CLI (`agy`)。** mise のレジストリに無く、配布形態を未確認。必要になったら追加する。
 - **Linux で WezTerm 本体を入れること。** リモートのサーバーでは使っていない。設定ファイルだけ配る。
 
 ## 移行手順 (人間が各マシンで 1 回)
@@ -172,3 +171,19 @@ agent の無い文脈 (nvim の初回のプラグイン取得・`docker exec`・
 1Password の確認待ちも挟まって、処理があちこちで中断されていたため。
 `install.sh` の `GIT_CONFIG_GLOBAL=/dev/null` のような回避策も要らなくなった。
 ssh 鍵はサーバーへのログイン用にだけ残す。詳細は `docs/git/github-auth.md`。
+
+## 追記 (2026-12-01): 古い glibc への対応と agy
+
+全ツールの glibc 要求を `readelf` で調べたところ、レジストリの既定で入る bat / yazi / tree-sitter が glibc 2.39、
+nvim が 2.34 を要求し、RHEL 8 (2.28) や Ubuntu 22.04 (2.35) の共有サーバーで動かないことが分かった。
+
+- bat / fd / ripgrep / eza / yazi は `github:` バックエンドにし、`platforms.linux-x64.asset_pattern` で musl 版を選ぶ。
+  mise に「musl を優先する」全体設定は無く、`matching` は `platforms` の中では使えない (いずれも実測)。
+- nvim は Linux だけ `github:neovim/neovim-releases` (glibc 2.17 向けのビルド) にし、macOS はレジストリの `neovim`。
+- tree-sitter には古い glibc 向けのビルドが無いので、そのまま (README に制約として記載)。
+
+これで glibc に動的リンクしているものは tree-sitter (2.39)・node (2.28)・claude (2.26)・nvim / uv (2.17) だけになった。
+
+Antigravity CLI (`agy`) は Google の配布サーバーにあり、公式の導入は `curl ... | bash`。`install.sh tools` は
+同じマニフェスト (版・URL・sha512) を読んで musl 版を `~/.local/bin/agy` に置くところまでを自前で行い、
+シェルの rc を書き換える `agy install` は走らせない。更新は agy 自身に任せる。
