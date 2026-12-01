@@ -14,6 +14,13 @@ onboarding = false
 # 先頭にあるので mise の fish が選ばれる。共有サーバーで mise の fish が入らなかった場合は
 # システムの fish に落ちる (それも無ければ herdr が既定のシェルを使う)。
 default_shell = "fish"
+# ペインのシェルをログインシェルとして起動する (Linux の既定は非ログイン)。
+# 共有サーバーへ SSH で繋ぐと、リモートの herdr サーバーは rc を読まない PATH
+# (/usr/bin:/bin) で動くので fish が見つからず、$SHELL (ログインシェルが sh) に落ちる。
+# 非ログインの sh は ~/.profile も ~/.bashrc も読まないので fish へ切り替わらず、
+# 素の sh のまま止まる。ログインシェルにすれば ~/.profile → ~/.bashrc → fish と進む。
+# fish が見つかる環境では fish -l になるだけで、config.fish の動きは変わらない。
+shell_mode = "login"
 
 # 新規ペインは元のペインの cwd を引き継ぐ (tmux の split-window -c 相当)
 new_cwd = "follow"
