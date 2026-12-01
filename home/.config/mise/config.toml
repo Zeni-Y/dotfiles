@@ -20,6 +20,12 @@
 # packages/ に置く。
 # ─────────────────────────────────────────────────────────────
 
+[settings]
+# npm: のツールは mise 内蔵の aube ではなく node 付属の npm で入れる。aube はキャッシュ
+# (~/.cache/mise/npm/aube/store) が NFS 上にあると "failed to prepare store for writing" で
+# 失敗する。共有サーバーはホームが NFS のことが多い (2026-12 に実測)。npm は少し遅いが 2 つだけ
+npm.package_manager = "npm"
+
 [tools]
 # ─── シェル ───
 # fish 4 系は Rust 製で、関数や補完を本体に埋め込んだ静的バイナリが配られている。
