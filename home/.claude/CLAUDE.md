@@ -59,11 +59,11 @@
 
 | 内容 | 置き場所 | 実体 |
 | --- | --- | --- |
-| 全プロジェクト共通のルール | `~/.claude/CLAUDE.md` | dotfiles-nix `home/.claude/CLAUDE.md` |
-| 共通ルールのうちトピックが立つもの | `~/.claude/rules/*.md` | dotfiles-nix `home/.claude/rules/` |
+| 全プロジェクト共通のルール | `~/.claude/CLAUDE.md` | dotfiles `home/.claude/CLAUDE.md` |
+| 共通ルールのうちトピックが立つもの | `~/.claude/rules/*.md` | dotfiles `home/.claude/rules/` |
 | そのリポジトリ固有のルール | `<repo>/CLAUDE.md` `<repo>/.claude/rules/*.md` | リポジトリにコミット |
 | Claude 自身が学んだこと | auto memory (`~/.claude/projects/<project>/memory/`) | dotfiles 管理外・マシンローカル |
 
 「これは他のプロジェクトでも要るな」と思ったルールは、リポジトリの `CLAUDE.md` ではなく
-dotfiles-nix の `home/.claude/` に足す。既存ファイルの編集は symlink 越しに即反映される。
+dotfiles の `home/.claude/` に足す。既存ファイルの編集は symlink 越しに即反映される。
 ファイルを足したときは本体のチェックアウトで `./install.sh link` が要る (人間が実行する)。

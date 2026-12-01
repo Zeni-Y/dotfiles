@@ -322,7 +322,7 @@ herdr は動作中サーバをソケット API 経由で操作する CLI を持�
 
 ```bash
 herdr tab list
-herdr tab create --cwd ~/ghq/github.com/Zeni-Y/dotfiles-nix --label build --focus
+herdr tab create --cwd ~/ghq/github.com/Zeni-Y/dotfiles --label build --focus
 herdr pane split --current --direction down --ratio 0.3
 herdr pane run "$HERDR_PANE_ID" cargo test     # ペインでコマンドを実行
 herdr pane read "$HERDR_PANE_ID"               # ペインの出力を読む

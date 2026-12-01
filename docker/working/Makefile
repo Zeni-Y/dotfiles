@@ -166,7 +166,7 @@ ssh:
 # 設定ファイルの中身の変更は symlink なので再実行しなくても反映される
 # (ただしイメージに COPY したものはホストの編集を追わない)。
 # ホストの ~/ghq に clone 済みのものへ張り替えたいときは
-#   make install REPO=/home/$(USERNAME)/ghq/github.com/Zeni-Y/dotfiles-nix
+#   make install REPO=/home/$(USERNAME)/ghq/github.com/Zeni-Y/dotfiles
 REPO ?= /home/$(USERNAME)/dotfiles
 install:
 	docker exec -it -u "$(USERNAME)" -w "$(REPO)" "$(CONTAINER_NAME)" \

@@ -347,9 +347,9 @@ worktree を切って、それ専用の workspace として開きます。
 CLI からも同じことができます (`--json` を付けると機械処理しやすい)。
 
 ```bash
-herdr worktree list   --cwd ~/ghq/github.com/Zeni-Y/dotfiles-nix --json
-herdr worktree create --cwd ~/ghq/github.com/Zeni-Y/dotfiles-nix --branch feature/x --base main --focus
-herdr worktree open   --cwd ~/ghq/github.com/Zeni-Y/dotfiles-nix --path <既存 worktree のパス>
+herdr worktree list   --cwd ~/ghq/github.com/Zeni-Y/dotfiles --json
+herdr worktree create --cwd ~/ghq/github.com/Zeni-Y/dotfiles --branch feature/x --base main --focus
+herdr worktree open   --cwd ~/ghq/github.com/Zeni-Y/dotfiles --path <既存 worktree のパス>
 herdr worktree remove --workspace <workspace_id>   # --force で未コミットも消す
 ```
 
@@ -412,7 +412,7 @@ claude --worktree "#1234"          # PR 番号から。# はクォート必須
 ### 7-1. 前提: ghq の標準レイアウトであること (移行済み)
 
 集約派のテンプレート `{{.Host}}/{{.Owner}}/{{.Repository}}={{.Branch}}` は
-`~/ghq/github.com/Zeni-Y/dotfiles-nix=feature-x` を作ります。
+`~/ghq/github.com/Zeni-Y/dotfiles=feature-x` を作ります。
 本体がその隣に無いと意味が無いので、**本体も標準レイアウトに置かれている必要があります**。
 
 このリポジトリは以前 `~/ghq/dotfiles-nix` (host/owner の階層が無い手置きの形)
@@ -420,8 +420,8 @@ claude --worktree "#1234"          # PR 番号から。# はクォート必須
 
 ```
 ~/ghq/
-  github.com/Zeni-Y/dotfiles-nix              ← 本体
-  github.com/Zeni-Y/dotfiles-nix=feature-x    ← worktree (gwq が作る)
+  github.com/Zeni-Y/dotfiles              ← 本体
+  github.com/Zeni-Y/dotfiles=feature-x    ← worktree (gwq が作る)
 ```
 
 これから同じことをする場合の手順:
@@ -517,7 +517,7 @@ worktree を渡り歩くたびにシェルが積み上がり、戻るのに `exi
 $ gwq add -b feature-x     # 作成して、そのまま移動する
 Created worktree for branch 'feature-x'
 $ pwd
-~/ghq/github.com/Zeni-Y/dotfiles-nix=feature-x
+~/ghq/github.com/Zeni-Y/dotfiles=feature-x
 
 $ gwq cd                   # 引数なしならファインダ (プレビュー付き) が出る
 ```
@@ -606,9 +606,9 @@ herdr の worktree 設定は `directory` **1 つだけ**です。
 **`<directory>/<repo 名>/<ブランチ名>` 固定**です (実測)。したがって:
 
 - `directory = "~/ghq"` にしても、できるのは `~/ghq/<repo 名>/<branch>` です。
-  `<repo 名>` はパスの末尾だけ (= `dotfiles-nix`) なので host/owner の階層は付かず、
-  `~/ghq/dotfiles-nix/feature-x` のような**本体から離れた場所**に散らばります。
-  しかもそれ自体が `ghq list` に `dotfiles-nix/feature-x` として出ます。
+  `<repo 名>` はパスの末尾だけ (= `dotfiles`) なので host/owner の階層は付かず、
+  `~/ghq/dotfiles/feature-x` のような**本体から離れた場所**に散らばります。
+  しかもそれ自体が `ghq list` に `dotfiles/feature-x` として出ます。
   集約派の狙い (本体の隣に並べる) がまるごと外れるので、
   **`directory = "~/ghq"` は設定しないでください。**
 
@@ -616,7 +616,7 @@ herdr の worktree 設定は `directory` **1 つだけ**です。
 これで集約派のレイアウトを直接作れます (実測で確認)。
 
 ```bash
-REPO=~/ghq/github.com/Zeni-Y/dotfiles-nix
+REPO=~/ghq/github.com/Zeni-Y/dotfiles
 
 # 集約派のパスに worktree を作って workspace として開く
 herdr worktree create --cwd $REPO --branch feature-x --base main \
@@ -688,7 +688,7 @@ herdr はサイドバーに workspace とエージェントの状態 (作業中 
 並べて出せるので、**N 体の進捗を 1 画面で見る**用途に向いています。
 
 ```bash
-REPO=~/ghq/github.com/Zeni-Y/dotfiles-nix
+REPO=~/ghq/github.com/Zeni-Y/dotfiles
 for b in feat-a feat-b feat-c; do
   herdr worktree create --cwd $REPO --branch $b --base main \
     --path "$REPO=$b" --no-focus
@@ -771,7 +771,7 @@ worktree から `link` / `env` を実行すると全部が worktree を指し、
 worktree からの `link` / `env` を拒否します。
 
 ```
-✗ worktree (/home/zenimoto/ghq/github.com/Zeni-Y/dotfiles-nix=feature-x) から実行している。本体のチェックアウトで実行する (試すだけなら --force)
+✗ worktree (/home/zenimoto/ghq/github.com/Zeni-Y/dotfiles=feature-x) から実行している。本体のチェックアウトで実行する (試すだけなら --force)
 ```
 
 `check` / `tools` / `post` だけなら worktree からでも動きます (ただし `post` は worktree の
@@ -842,7 +842,7 @@ mise の `mise.toml` (プロジェクトごと) に寄せる方針です (未確
   ([5 章](#5-置き場所の設計--集約派と隔離派))。
 - **herdr の `[worktrees] directory` を `~/ghq` にしてはいけない。**
   パスは `<directory>/<repo 名>/<branch>` 固定で、`<repo 名>` は末尾の要素だけなので
-  `~/ghq/dotfiles-nix/<branch>` という**本体から離れた場所**にでき、`ghq list` も汚します。
+  `~/ghq/dotfiles/<branch>` という**本体から離れた場所**にでき、`ghq list` も汚します。
   集約派に合わせるなら `directory` ではなく `--path` を使ってください
   ([7-4](#7-4-herdr-を集約派に合わせる))。
 - **gwq の既定テンプレートは末尾が `/{{.Branch}}`。**

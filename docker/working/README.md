@@ -161,7 +161,7 @@ COPY したものなのでホストの編集は追わない。ホストの `~/gh
 チェックアウトに symlink を張り替えたいときは:
 
 ```bash
-make install REPO=/home/$USER/ghq/github.com/Zeni-Y/dotfiles-nix
+make install REPO=/home/$USER/ghq/github.com/Zeni-Y/dotfiles
 ```
 
 こうすると `~/` の symlink がホストのチェックアウトを指すので、ホストで `home/` を編集すれば

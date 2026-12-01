@@ -47,7 +47,7 @@ Homebrew は管理しない (入っていれば使うだけ)。無ければ <htt
 WezTerm とフォントを手で入れるなら Homebrew も要らない。
 
 ```bash
-cd ~/ghq/github.com/Zeni-Y/dotfiles-nix
+cd ~/ghq/github.com/Zeni-Y/dotfiles
 ./scripts/system.sh            # Brewfile の不足を表示するだけ
 ./scripts/system.sh --apply    # brew bundle --file packages/Brewfile
 ```
@@ -58,13 +58,13 @@ macOS では `office` / `tex` のグループ指定は無視される。
 
 リポジトリはどこに clone してもよい。`dfi` / `dfc` などの短縮入力は `$DOTFILES_DIR`
 (`./install.sh env` が `install.sh` の置き場所から書き出す) に展開される。
-worktree を集約する都合で `~/ghq/github.com/Zeni-Y/dotfiles-nix` を勧める
+worktree を集約する都合で `~/ghq/github.com/Zeni-Y/dotfiles` を勧める
 (→ [git-worktree.md 7 章](../git/git-worktree.md#7-集約派で揃える--gwq-と-herdr-を合わせる))。
 
 `user.env` の個人情報を確認する (`WINDOWS_USER` は macOS では使われない)。
 
 ```bash
-cd ~/ghq/github.com/Zeni-Y/dotfiles-nix
+cd ~/ghq/github.com/Zeni-Y/dotfiles
 $EDITOR user.env
 ```
 
