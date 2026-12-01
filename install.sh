@@ -339,10 +339,12 @@ link_tools() {
             cur=$(readlink "$dst" 2>/dev/null || true)
             [ "$cur" = "$exe" ] && continue
             # 張り替えてよいのは「mise の別の版を指す symlink」か「何も無い」ときだけ。
-            # hiraku (dotfiles の symlink) や手で置いたファイルは触らない
+            # hiraku (dotfiles の symlink) や手で置いたファイルは触らない。
+            # 例外は Claude Code 公式インストーラが置いた claude (~/.local/share/claude/versions/ を指す)。
+            # 自動更新を止めている (DISABLE_AUTOUPDATER) ので、残すと古い版が mise の版より先に使われ続ける
             if [ -e "$dst" ] || [ -L "$dst" ]; then
                 case $cur in
-                    "$installs"/*) ;;
+                    "$installs"/* | "$HOME/.local/share/claude/versions/"*) ;;
                     *) warn "$dst は mise 以外のファイルなので張らなかった (→ ${cur:-実ファイル})"; continue ;;
                 esac
             fi
