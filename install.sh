@@ -214,6 +214,10 @@ sha256_of() {
     if has sha256sum; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
+sha512_of() {
+    if has sha512sum; then sha512sum "$1" | cut -d' ' -f1; else shasum -a 512 "$1" | cut -d' ' -f1; fi
+}
+
 # 公式の `curl https://mise.run | sh` は使わず、リリースのバイナリを直接取って
 # SHASUMS256.txt と照合する。何が入るのかをこのファイルだけで追えるようにするため。
 install_mise() {
@@ -261,6 +265,56 @@ step_tools() {
         warn "入らなかったツールがある。\`mise ls\` で確認し、その環境で要らなければ放っておいてよい"
     fi
     link_tools
+    install_agy
+}
+
+# Antigravity CLI (agy)。mise のレジストリにも GitHub Releases にも無く、Google の配布サーバーにある。
+# 公式の `curl ... | bash` と同じマニフェスト (版・URL・sha512) を読んで入れるが、最後の
+# `agy install` (シェルの rc に PATH を書き足す) は走らせない。PATH は ~/.local/bin で足りている。
+# Linux では静的リンクの musl 版を選ぶ (古い glibc の共有サーバーでも動かすため)。
+#
+# 入れるのは無いときだけ。以降の更新は agy 自身の更新機能に任せる (mise の管理外なので、
+# claude や codex と違って版の表示と実体がずれる心配が無い)。
+AGY_MANIFEST_BASE="https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests"
+
+install_agy() {
+    local dst="$HOME/.local/bin/agy" os arch platform manifest url sha tmp
+    [ -e "$dst" ] && { ok "agy (入れ済み。更新は agy 自身が行う)"; return; }
+    case $(uname -s) in Darwin) os=darwin ;; Linux) os=linux ;; *) warn "agy: 未対応の OS"; return ;; esac
+    case $(uname -m) in x86_64 | amd64) arch=amd64 ;; arm64 | aarch64) arch=arm64 ;; *) warn "agy: 未対応の CPU"; return ;; esac
+    platform="${os}_${arch}"
+    [ "$os" = linux ] && platform="${platform}_musl"
+
+    # 一部が入らなくても残りは使えるので、失敗は warn で済ませる (mise install と同じ扱い)
+    if ! manifest=$(curl -fsSL "$AGY_MANIFEST_BASE/$platform.json"); then
+        warn "agy: マニフェストを取れなかった ($platform)。後で ./install.sh tools"
+        return
+    fi
+    url=$(printf '%s' "$manifest" | sed -n 's/.*"url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+    sha=$(printf '%s' "$manifest" | sed -n 's/.*"sha512"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+    [ -n "$url" ] && [ -n "$sha" ] || { warn "agy: マニフェストを読めなかった"; return; }
+
+    tmp=$(mktemp -d)
+    if ! curl -fsSL -o "$tmp/payload" "$url"; then
+        warn "agy: ダウンロードに失敗した"
+        rm -rf "$tmp"
+        return
+    fi
+    if [ "$(sha512_of "$tmp/payload")" != "$sha" ]; then
+        rm -rf "$tmp"
+        warn "agy: sha512 が合わないので入れなかった"
+        return
+    fi
+    # 配布物は tar.gz (中身は antigravity という名前の 1 ファイル) か、バイナリそのもの
+    if tar -tzf "$tmp/payload" >/dev/null 2>&1; then
+        tar -xzf "$tmp/payload" -C "$tmp" antigravity
+        mv "$tmp/antigravity" "$dst"
+    else
+        mv "$tmp/payload" "$dst"
+    fi
+    chmod +x "$dst"
+    rm -rf "$tmp"
+    ok "agy: $(printf '%s' "$manifest" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p') ($platform)"
 }
 
 # mise で入れたツールの実体を ~/.local/bin に symlink する。
@@ -401,7 +455,7 @@ step_check() {
 
     log "check: L1 (mise)"
     local c
-    for c in mise fish nvim herdr claude codex gh ghq gwq rg fd fzf direnv op pandoc; do
+    for c in mise fish nvim herdr claude codex agy gh ghq gwq rg fd fzf direnv op pandoc; do
         show "$c" "$c"
     done
     show "node (LSP・npm のツール)" node "入らなかったなら libatomic1 が無い可能性 (scripts/system.sh)"
