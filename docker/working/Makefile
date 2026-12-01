@@ -1,9 +1,10 @@
 # Docker 開発環境の管理
 #
 # 使い方:
-#   make build       - イメージをビルド（Nix と dotfiles の適用まで含む / 初回は数十分）
-#   make build BAKE_DOTFILES=0
-#                    - dotfiles の焼き込みを飛ばして数分でビルド
+#   make build       - イメージをビルド（apt と ./install.sh まで含む）
+#                      GITHUB_TOKEN が環境変数にあれば build secret で渡す（mise の API 回数制限対策）
+#   make build INSTALL_DOTFILES=0
+#                    - ./install.sh を飛ばして数分でビルド
 #   make run         - コンテナ名と SSH ポートを対話的に尋ねてから起動
 #                      （既に使われている名前 / ポートなら、その旨を表示して聞き直す）
 #   make run SSH_PORT=3333  - SSH ポートを指定して起動（ポートは尋ねない）
@@ -18,8 +19,8 @@
 #   make ssh         - SSH agent forwarding 付きで SSH ログイン
 #   make shell CONTAINER_NAME=foo / make ssh SSH_PORT=3333
 #                    - 既定以外の名前 / ポートで起動したコンテナを操作する
-#                      （shell / ssh / stop / rm / switch / logs / restart 共通）
-#   make switch      - コンテナ内の dotfiles を再適用（home-manager switch）
+#                      （shell / ssh / stop / rm / install / logs / restart 共通）
+#   make install     - コンテナ内で ./install.sh を再実行（ツールや設定ファイルを足したとき）
 #   make logs        - sshd のログを表示
 #   make gpu-test    - GPU 動作確認
 #   make restart     - コンテナを再起動
@@ -27,22 +28,20 @@
 #   make clean       - コンテナとイメージを削除
 
 IMAGE_NAME := $(USER)_working_image
+# $(if ...) の中でカンマを書くための変数
+comma := ,
 # make run では対話的に上書きできる（コマンドラインで指定された場合は尋ねない）
 CONTAINER_NAME ?= $(USER)_working_container
 SSH_PORT ?= 2222
-# コンテナ内のユーザー名。Home Manager の homeConfigurations は
-# /home/<username> を前提にするので、flake.nix の userInfo.username と
-# 揃える必要がある。既定ではホストの $USER をそのまま引き継ぐ。
+# コンテナ内のユーザー名。既定ではホストの $USER をそのまま引き継ぐ。
 USERNAME ?= $(USER)
-# 適用する homeConfigurations の名前
-HM_CONFIG ?= $(USERNAME)@ubuntu
 # コンテナ起動時に https://github.com/$(GITHUB_USER).keys から authorized_keys を取得する
 GITHUB_USER ?= Zeni-Y
-# 0 にすると dotfiles の焼き込みを飛ばして数分でビルドする
-BAKE_DOTFILES ?= 1
+# 0 にすると ./install.sh を飛ばして数分でビルドする
+INSTALL_DOTFILES ?= 1
 
 # この Makefile は docker/working/ にあるので 2 階層上がリポジトリルート。
-# dotfiles をイメージに焼き込むため、ビルドコンテキストはリポジトリ全体になる。
+# ./install.sh をイメージの中で実行するため、ビルドコンテキストはリポジトリ全体になる。
 REPO_ROOT := $(CURDIR)/../..
 
 # NVIDIA GPU が利用可能なときだけ --gpus all を付ける
@@ -70,7 +69,7 @@ else
   ASK_PORT := yes
 endif
 
-.PHONY: build run shell ssh switch logs gpu-test clean restart stop rm
+.PHONY: build run shell ssh install logs gpu-test clean restart stop rm
 
 build:
 	docker build \
@@ -79,8 +78,8 @@ build:
 		--build-arg USER_UID="$$(id -u)" \
 		--build-arg USER_GID="$$(id -g)" \
 		--build-arg GITHUB_USER="$(GITHUB_USER)" \
-		--build-arg HM_CONFIG="$(HM_CONFIG)" \
-		--build-arg BAKE_DOTFILES="$(BAKE_DOTFILES)" \
+		--build-arg INSTALL_DOTFILES="$(INSTALL_DOTFILES)" \
+		$(if $(GITHUB_TOKEN),--secret id=github_token$(comma)env=GITHUB_TOKEN) \
 		"$(REPO_ROOT)" -t "$(IMAGE_NAME)"
 
 run:
@@ -163,13 +162,15 @@ shell:
 ssh:
 	ssh -A -p "$(SSH_PORT)" "$(USERNAME)@localhost"
 
-# イメージに焼き込んだ dotfiles を、コンテナ内のリポジトリから再適用する。
-# ホストの ~/ghq に clone 済みのものを使いたいときは
-#   make switch REPO=/home/$(USERNAME)/ghq/github.com/Zeni-Y/dotfiles-nix
-REPO ?= /home/$(USERNAME)/dotfiles-nix
-switch:
+# コンテナ内のリポジトリから ./install.sh を再実行する。
+# 設定ファイルの中身の変更は symlink なので再実行しなくても反映される
+# (ただしイメージに COPY したものはホストの編集を追わない)。
+# ホストの ~/ghq に clone 済みのものへ張り替えたいときは
+#   make install REPO=/home/$(USERNAME)/ghq/github.com/Zeni-Y/dotfiles-nix
+REPO ?= /home/$(USERNAME)/dotfiles
+install:
 	docker exec -it -u "$(USERNAME)" -w "$(REPO)" "$(CONTAINER_NAME)" \
-		bash -lc 'home-manager switch --flake ".#$(HM_CONFIG)"'
+		bash -lc './install.sh'
 
 logs:
 	docker logs -f "$(CONTAINER_NAME)"

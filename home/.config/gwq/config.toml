@@ -1,0 +1,33 @@
+# ─────────────────────────────────────────────────────────────
+# gwq: git worktree を ghq と同じ流儀で並べる (~/.config/gwq/config.toml)
+#
+# ghq が clone を <root>/<host>/<owner>/<repo> に並べるのに対し、gwq は worktree を
+# <basedir>/<naming.template> に並べる。両方の root を ~/ghq に揃えることで、
+# `dev` 一発で本体にも worktree にも飛べる (集約派。docs/git/git-worktree.md)。
+#
+#   ~/ghq/github.com/Zeni-Y/dotfiles-nix              ← 本体 (ghq get)
+#   ~/ghq/github.com/Zeni-Y/dotfiles-nix=feature-x    ← worktree (gwq add)
+#
+# gwq はほぼ全サブコマンドの初回実行時にこのファイルを既定値で自動生成する。
+# install.sh link が先に symlink を張っておけばそれは起きない。既に実ファイルが
+# あった場合は *.pre-dotfiles に退避してから張る。
+# ─────────────────────────────────────────────────────────────
+
+[naming]
+# 既定は '...{{.Repository}}/{{.Branch}}' で末尾が "/" のため、basedir を ~/ghq に
+# すると本体ディレクトリの「中」に worktree が生える。"=" で本体の「隣」に並べる。
+# ブランチ名の "/" は sanitize_chars の既定で "-" に潰される。
+template = '{{.Host}}/{{.Owner}}/{{.Repository}}={{.Branch}}'
+
+[worktree]
+# ghq と同じ root (GHQ_ROOT は ~/.config/fish/conf.d/00-dotfiles.fish)
+basedir = '~/ghq'
+
+[cd]
+# false にすると `gwq cd` が新しいシェルを起こさず、パスを吐くだけになる。
+# それを受けて今のシェルを動かすのが fish 統合 (install.sh post が生成)。
+# true (既定) だと worktree を渡り歩くたびにシェルが積み上がる。
+launch_shell = false
+
+# `gwq add` した直後にその worktree へ移動する。戻りたいときは `cd -`。
+auto_cd_on_add = true

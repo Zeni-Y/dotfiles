@@ -10,7 +10,7 @@
 - **参照**: `ref/ryoppippi-dotfiles/nix/modules/home/programs/git*`
 - **メリット**: side-by-side や行内 diff が見やすい
 - **デメリット**: pager 描画が少し重い
-- **実装メモ**: `home/git.nix` に `delta = { enable = true; options = { ... }; }`
+- **実装メモ**: `home/.config/git/config` に `[core] pager = delta` と `[delta]` 節 (delta 本体は `home/.config/mise/config.toml`)
 
 ### - [ ] Nix で git-hooks 宣言
 
@@ -26,7 +26,7 @@
 - **参照**: ryoppippi `home.packages`
 - **メリット**: ブランチ操作が直感的
 - **デメリット**: 標準 git の挙動と微妙に違う点を覚える必要
-- **実装メモ**: `home/packages.nix`
+- **実装メモ**: `home/.config/mise/config.toml`
 
 ### - [ ] `git-now` / `git-wt` (worktree 管理)
 
@@ -34,7 +34,7 @@
 - **参照**: ryoppippi `home.packages`
 - **メリット**: worktree ワークフロー支援
 - **デメリット**: 標準 `git worktree` でも事足りる
-- **実装メモ**: `home/packages.nix`
+- **実装メモ**: `home/.config/mise/config.toml`
 
 ## kawarimidoll の `bin/git-*` カスタムサブコマンド
 
@@ -47,7 +47,7 @@
 - **メリット**: WIP をリモートに即避難
 - **デメリット**: 履歴が汚れるので feature ブランチ専用想定
 - **使い方**: `git quicksave`
-- **実装メモ**: `home/packages.nix` で `pkgs.writeShellApplication`、または `home.file` で配布
+- **実装メモ**: `home/.local/bin/git-quicksave` として置く (`./install.sh link` で `~/.local/bin/` に symlink)
 
 ### - [ ] `git remember` — fzf でログ選択 → hash 抽出
 
@@ -99,4 +99,4 @@
 - **参照**: ryoppippi `home.packages` / 既に packages.nix にある可能性
 - **メリット**: スタッシュ・ブランチ・diff 操作が圧倒的に速い
 - **デメリット**: TUI 特有の学習コスト
-- **実装メモ**: `home/cli/lazygit.nix` 新設 or `home/packages.nix` に追加
+- **実装メモ**: 本体は `home/.config/mise/config.toml` に導入済み。設定を持つなら `home/.config/lazygit/config.yml` 新設

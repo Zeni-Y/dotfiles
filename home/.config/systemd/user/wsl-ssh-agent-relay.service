@@ -1,0 +1,14 @@
+# WSL2 専用。有効化は人間が 1 回だけ行う (常駐サービスなので install.sh は触らない):
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now wsl-ssh-agent-relay
+# WSL 以外のマシンにもファイルは置かれるが、enable しない限り何も起きない。
+[Unit]
+Description=Windows ssh-agent named pipe を WSL の Unix ソケットへ中継
+
+[Service]
+ExecStart=%h/.local/bin/wsl-ssh-agent-relay
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

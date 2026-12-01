@@ -1,8 +1,8 @@
 # ref-tips: Neovim — keymap / mini.nvim / プラグイン管理
 
 現状は **Neovim + LazyVim** 構成 (→ [docs/editor/lazyvim.md](./lazyvim.md))。
-`home/editors/neovim.nix` が持つのは本体と外部コマンドだけで、設定とプラグインは
-`~/.config/nvim/` (Nix 管理外) にある。以下はそこに足す候補。
+mise (`home/.config/mise/config.toml`) が持つのは本体と外部コマンドだけで、設定とプラグインは
+`~/.config/nvim/` (リポジトリ管理外) にある。以下はそこに足す候補。
 
 > **注意**: 下の項目には `programs.neovim.extraLuaConfig` を実装先に挙げたものが
 > あるが、現構成では `programs.neovim` を使っていない
@@ -102,8 +102,8 @@
 - **メリット**: nvim プラグイン更新が高速、Nix リビルド不要。LazyVim をそのまま使える
 - **デメリット**: マシン間の再現性は `~/.config/nvim` の git 管理と
   `lazy-lock.json` に依存する
-- **実装メモ**: `home/editors/neovim.nix` (本体 + nodejs + tree-sitter + starter の初回 clone)。
-  mason が動かない環境では LSP サーバを `home/packages.nix` に足す
+- **実装メモ**: `home/.config/mise/config.toml` (本体 + node + tree-sitter) と `install.sh post` (starter の初回 clone)。
+  mason が動かない環境では LSP サーバを `home/.config/mise/config.toml` に足す
 
 ### - [ ] 方針 B: `programs.neovim.plugins` で全プラグイン Nix 化
 

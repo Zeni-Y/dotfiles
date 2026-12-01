@@ -1,0 +1,38 @@
+# ─────────────────────────────────────────────────────────────
+# git の全体設定 (~/.config/git/config)
+#
+# 個人情報 (user.name / user.email / ghq.user) はここに書かず、
+# install.sh env が user.env から生成する ~/.config/git/local を末尾で読む。
+#
+# `git config --global` は ~/.gitconfig が無いとこのファイルに書き込む。
+# symlink 越しにリポジトリが書き換わるので、`git status` に差分が出たら
+# 残すか戻すかを決める。
+# ─────────────────────────────────────────────────────────────
+
+[init]
+	defaultBranch = main
+
+[pull]
+	rebase = true
+
+[rebase]
+	autoStash = true
+
+[push]
+	autoSetupRemote = true
+
+[color]
+	ui = auto
+
+# GitHub との通信は https で、認証は gh に任せる (マシンごとに 1 回 `gh auth login`)。
+# ssh への書き換え (url.insteadOf) とコミット署名はしない。agent の無い文脈
+# (nvim の初回のプラグイン取得・docker exec・cron) で公開リポジトリの clone まで止まり、
+# 1Password の確認待ちも挟まるため (→ docs/git/github-auth.md)。
+[credential "https://github.com"]
+	helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = !gh auth git-credential
+
+# 後から読んだ値が勝つので、マシンごとの上書きもここに書ける
+[include]
+	path = ~/.config/git/local

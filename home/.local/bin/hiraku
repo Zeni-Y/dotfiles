@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+# hiraku: リモートのファイルをローカルのブラウザで見る
+#
+# markdown はこのマシンで pandoc に通して HTML にし、それ以外 (HTML / 画像 / PDF /
+# 音声) は実体をそのまま 127.0.0.1 限定の HTTP で配信する。ローカル側は SSH の
+# LocalForward 越しにブラウザで開く。依存は python3 (L0) と pandoc (mise) だけ。
+# 使い方と設計の経緯は docs/cli/hiraku.md。
+#
+# 画面まわり (server.py と HTML / CSS) は ~/.local/share/hiraku/ にある。
+# このスクリプトの実体からの相対で探すので、リポジトリの中から直接実行しても動く。
+# ─────────────────────────────────────────────────────────────
+set -euo pipefail
+
+share="$(cd "$(dirname "$(readlink -f "$0")")/../share/hiraku" && pwd)"
+
+usage() {
+    cat <<'EOF'
+使い方: hiraku [-p PORT] <ファイル|ディレクトリ>...
+
+指定したものを 127.0.0.1:PORT (既定 4649) で配信し、ローカル側は
+SSH の LocalForward 越しにブラウザで開く。画面はファイルツリー +
+プレビューの 2 ペイン。
+
+ポートは常に同じで、URL の 1 段目 (対象のパスから決まるハッシュ) で
+分かれる。何個 hiraku を起動しても LocalForward は 1 行のままでよく、
+同じ対象なら毎回同じ URL になる。http://localhost:PORT/ を開くと
+いま動いている hiraku の一覧が出る (1 つだけならそこへ飛ぶ)。
+
+対応形式: markdown / HTML / 画像 (png jpg gif svg webp avif bmp ico) /
+          PDF / 音声 (mp3 wav ogg flac m4a aac opus)。音声は波形表示・
+          クリックでのシーク・L/R チャンネル切替ができるプレーヤーで開く。
+          画像は左クリックで拡大・Ctrl+左クリックで縮小・長押しで移動
+          できるビューアで開き、倍率を右上に表示する。
+
+  -p PORT   待ち受けポート (既定 4649)。変える必要はほぼ無い
+
+Ctrl-C で終了する。終了するとブラウザからは見えなくなる (変換結果を
+ディスクに残さないため)。ログアウトしても見続けたいなら
+`hiraku docs/ &; disown` のようにバックグラウンドへ回す。
+
+ファイルを渡すとその親ディレクトリが対象になり、そのファイルを開いた
+状態で始まる。複数指定すると 1 つの画面にまとめて出る。
+EOF
+}
+
+port=4649
+while getopts "p:h" opt; do
+    case $opt in
+        p) port=$OPTARG ;;
+        h) usage; exit 0 ;;
+        *) usage >&2; exit 1 ;;
+    esac
+done
+shift $((OPTIND - 1))
+
+if [ $# -lt 1 ]; then
+    usage >&2
+    exit 1
+fi
+
+for cmd in python3 pandoc; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        echo "hiraku: $cmd が PATH に無い (python3 は packages/apt.txt、pandoc は mise)" >&2
+        exit 127
+    fi
+done
+
+for target in "$@"; do
+    if [ ! -e "$target" ]; then
+        echo "ありません: $target" >&2
+        exit 1
+    fi
+done
+
+# exec で置き換える。シェルを 1 段はさむと Ctrl-C や終了ステータスの
+# 伝わり方を自前で面倒みることになり、旧版が「Ctrl-C で終わらない」
+# 原因になっていた
+exec python3 "$share/server.py" \
+    --port "$port" \
+    --asset "app=$share/app.html" \
+    --asset "index=$share/index.html" \
+    --asset "css=$share/style.css" \
+    --asset "player=$share/player.html" \
+    --asset "image=$share/image.html" \
+    -- "$@"

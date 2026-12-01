@@ -11,7 +11,7 @@
 - **メリット**: rebase 後に脳死で `pf` だけ打てる。`--force` を使わず事故防止
 - **デメリット**: 既存習慣との衝突
 - **使い方**: `git pf<space>` でフル展開
-- **実装メモ**: `home/shell/fish.nix` の `shellAbbrs`
+- **実装メモ**: `home/.config/fish/conf.d/abbr.fish`
 
 ### - [ ] `git rbm` / `git rbi` 系 rebase abbr 群
 
@@ -20,7 +20,7 @@
 - **メリット**: rebase ワークフロー高速化
 - **デメリット**: 種類が多くて覚えきれない可能性
 - **使い方**: `git rbm<space>`
-- **実装メモ**: `home/shell/fish.nix` shellAbbrs
+- **実装メモ**: `home/.config/fish/conf.d/abbr.fish`
 
 ### - [ ] `git smu` = submodule 一括更新
 
@@ -36,7 +36,7 @@
 - **参照**: `ref/ryoppippi-dotfiles/fish/config/abbrs_aliases.fish`
 - **メリット**: モデル切替の手間削減
 - **デメリット**: モデル ID は変動するので追従が必要
-- **実装メモ**: `home/shell/fish.nix` shellAbbrs
+- **実装メモ**: `home/.config/fish/conf.d/abbr.fish`
 
 ### - [ ] Docker Compose 短縮 `dc/dcu/dcub/dcd/dcr`
 
@@ -71,7 +71,7 @@
 - **メリット**: PID 調べて kill する手間ゼロ
 - **デメリット**: 誤爆リスクあり（プレビューで mitigate）
 - **使い方**: `fkill` または `Ctrl+X Ctrl+K`（key binding）
-- **実装メモ**: `home/shell/fish.nix` の `functions` または独立 .fish ファイル
+- **実装メモ**: `home/.config/fish/functions/fkill.fish`
 
 ### - [ ] `npkill` — node_modules 並列削除
 
@@ -124,7 +124,7 @@
 - **参照**: `ref/ryoppippi-dotfiles/fish/config/fzf.fish`
 - **メリット**: `.git/` を除外しつつ高速、シンタックスハイライト付きプレビュー
 - **デメリット**: ripgrep / bat 必須（既に入ってる）
-- **実装メモ**: `home/cli/fzf.nix` の `defaultOptions` / `fileWidgetOptions`
+- **実装メモ**: `home/.config/fish/config.fish` の `FZF_DEFAULT_OPTS` / `FZF_CTRL_T_OPTS`
 
 ### - [ ] Ctrl+R で `?` プレビュートグル
 

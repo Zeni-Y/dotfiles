@@ -1,0 +1,54 @@
+# ─────────────────────────────────────────────────────────────
+# bash の設定 (~/.bashrc の末尾から 1 行で読み込まれる)
+#
+# ~/.bashrc そのものは奪わない。共有サーバーでは管理者が配った .bashrc に
+# `module load` やプロキシの設定が書かれていることがあり、置き換えると壊れるため。
+# install.sh rc がこのファイルを source する行だけを足す。
+#
+# 対話シェルなら最後に fish へ exec する。chsh で fish にしないのは、
+#   - mise の fish は /etc/shells に載っていない (載せるには root が要る)
+#   - fish を壊したときに素の bash へ戻れなくなる
+# ため。一時的に bash のまま使いたいときは `DOTFILES_NO_FISH=1 bash`。
+# ─────────────────────────────────────────────────────────────
+
+# mise のツールも ~/.local/bin に symlink してあるので、足すのはここだけ
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) PATH="$HOME/.local/bin:$PATH" ;;
+esac
+# root 無しで入れた TeX Live (scripts/texlive.sh)
+for _d in "$HOME"/.local/texlive/bin/*; do
+    [ -d "$_d" ] && case ":$PATH:" in *":$_d:"*) ;; *) PATH="$PATH:$_d" ;; esac
+done
+unset _d
+export PATH
+
+# install.sh env が user.env から生成する (DOTFILES_DIR / WINDOWS_USER)
+# shellcheck disable=SC1091
+[ -r "$HOME/.config/dotfiles/env" ] && . "$HOME/.config/dotfiles/env"
+
+export EDITOR=nvim
+export VISUAL=nvim
+export GHQ_ROOT="$HOME/ghq"
+export DISABLE_AUTOUPDATER=1
+
+case $- in
+    *i*) ;;
+    *) return ;;
+esac
+
+HISTCONTROL=ignoredups:ignorespace
+HISTSIZE=10000
+HISTFILESIZE=20000
+
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
+if command -v nvim >/dev/null 2>&1; then
+    alias vi=nvim
+    alias vim=nvim
+fi
+
+if [ -z "${DOTFILES_NO_FISH:-}" ] && command -v fish >/dev/null 2>&1; then
+    exec fish
+fi

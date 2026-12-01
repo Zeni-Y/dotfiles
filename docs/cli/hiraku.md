@@ -1,8 +1,11 @@
 # markdown / HTML / メディアプレビュー (`hiraku`)
 
 リモート (このマシン) にある markdown / HTML / 画像 / PDF / 音声を、手元のブラウザ
-(Chrome など) で見るためのコマンド。実装は `home/cli/hiraku.nix` と
-`home/cli/hiraku/` (サーバー本体と画面)。
+(Chrome など) で見るためのコマンド。実装は `home/.local/bin/hiraku` (入口のシェルスクリプト) と
+`home/.local/share/hiraku/` (サーバー本体と画面)。`./install.sh link` がそれぞれ
+`~/.local/bin/hiraku` と `~/.local/share/hiraku/` に symlink する。
+依存は python3 (L0。`packages/apt.txt`) と pandoc (mise) の 2 つだけで、
+どちらかが無いと `hiraku: pandoc が PATH に無い (...)` で止まる。
 
 ## 1. 全体像
 
@@ -24,7 +27,7 @@ a.wav  ──┴─▶ hiraku (フォアグラウンドで常駐)               
   見えなくなり、ディスクには何も残らない (→ [4 章](#4-動いている間だけ見える))。
 - **ポートはいつも 4649**。何個 `hiraku` を起動しても分かれるのは URL の 1 段目
   (`/docs-1a2b3c/`) だけで、これは対象のパスのハッシュから決まる。同じ対象なら
-  毎回同じ URL なのでブックマークできる (→ [5 章](#5-ポートは-1-つ-url-で分かれる))。
+  毎回同じ URL なのでブックマークできる (→ [5 章](#5-ポートは-1-つurl-で分かれる))。
 - HTTP サーバーは **127.0.0.1 にしか束縛しない**。LAN には公開されず、
   届く経路は SSH の LocalForward だけ。
 
@@ -146,7 +149,7 @@ hiraku -p 4650 docs/        # ポートを変える (ほぼ不要 → 5 章)
   ```
   herdr のペインで動かしたままデタッチしても同じこと (ペインが生きている間は見える)。
 - **他の `hiraku` は道連れにならない**。ポートは共有しているが、Ctrl-C で
-  見えなくなるのは自分のセッションだけ (→ [5 章](#5-ポートは-1-つ-url-で分かれる))。
+  見えなくなるのは自分のセッションだけ (→ [5 章](#5-ポートは-1-つurl-で分かれる))。
 
 ## 5. ポートは 1 つ、URL で分かれる
 
@@ -244,8 +247,8 @@ HTML を headless Chromium で画像化しペイン内に描画する案。
 
 前提の設定 (適用済み・無害なので残してある):
 
-- herdr: `experimental.kitty_graphics = true` (`home/herdr.nix`)
-- WezTerm: `enable_kitty_graphics = true` (`home/wezterm.nix`、デフォルト false)
+- herdr: `experimental.kitty_graphics = true` (`home/.config/herdr/config.toml`)
+- WezTerm: `enable_kitty_graphics = true` (`home/.config/wezterm/wezterm.lua`、デフォルト false)
 
 herdr 0.7.5 の Kitty graphics 実装の実測:
 
@@ -262,7 +265,7 @@ herdr 0.7.5 の Kitty graphics 実装の実測:
   CSI 16t で測って控えておき、**セル数 x 実セルサイズぴったりの解像度でレンダリングして
   `c=`/`r=` を明示**すれば、herdr 内でも等倍で綺麗に表示できる (実証済み)。
 - HTML → 画像化はフォントの無いヘッドレス環境だと文字が全部消える。
-  `FONTCONFIG_FILE` で nix store のフォント (dejavu / Noto CJK) を指す fonts.conf を
+  `FONTCONFIG_FILE` でフォント (検証当時は Nix store の dejavu / Noto CJK) を指す fonts.conf を
   渡す必要がある。
 - ターミナル内ブラウザ [terminal-browser](https://terminal-browser.com/) も検討したが、
   配布バイナリが Apple Silicon macOS のみで Linux では動かず除外。

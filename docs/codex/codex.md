@@ -12,29 +12,27 @@ Claude Code 側の考え方は [claude-code.md](../claude-code/claude-code.md) �
 2. [認証](#2-認証)
 3. [指示ファイルの階層](#3-指示ファイルの階層)
 4. [このリポジトリでの配り方](#4-このリポジトリでの配り方)
-5. [Nix で管理しないもの](#5-nix-で管理しないもの)
+5. [リポジトリで管理しないもの](#5-リポジトリで管理しないもの)
 6. [ハマりどころ](#6-ハマりどころ)
 
 ---
 
 ## 1. 何を入れているか
 
-`home/codex.nix` の 1 モジュールだけです。
+関わるのは 2 つだけです。
 
-```nix
-programs.codex = {
-  enable = true;
-  package = pkgs.codex;   # nixpkgs の Rust 実装。オーバーレイは不要
-  context = /* 後述の連結した文字列 */;   # → ~/.codex/AGENTS.md
-};
-```
+| 何を | どこで |
+| --- | --- |
+| `codex` 本体 | mise。`home/.config/mise/config.toml` の `codex = "latest"` |
+| 全体指示 `~/.codex/AGENTS.md` | `./install.sh post` が `scripts/codex-agents.sh` で生成 (→ [4 章](#4-このリポジトリでの配り方)) |
 
-Claude Code は公式バイナリを入れるために `nix-claude-code` オーバーレイを足していますが、
-Codex は nixpkgs 本体に `codex` があるので入力は増えません
-(pinned な nixpkgs では 0.153.4。`nix flake update nixpkgs` で上がります)。
+版は基本 `latest` で、上げるときは `mise upgrade codex` → `./install.sh tools` (abbr の `mu` は全ツールで両方やる)。
+mise のレジストリの `codex` がどの配布物 (GitHub Releases のビルド済みバイナリか npm か) を
+引くかは未確認です。
 
-`codex` のほかに `codex-code-mode-host` と `logs_client` も PATH に入ります (0.153.4 で確認済み)。
-名前が一般的すぎるので、他のツールと衝突していないか気になったら `which logs_client` で確認します。
+Nix 版 (nixpkgs の 0.153.4) では `codex` のほかに `codex-code-mode-host` と `logs_client` も
+PATH に入っていました。mise 版で同じかは未確認です。名前が一般的すぎるので、
+他のツールと衝突していないか気になったら `which logs_client` で確認します。
 
 主なサブコマンドは次のとおりです (`codex --help` の抜粋)。
 
@@ -58,8 +56,8 @@ codex -c model_reasoning_effort=high   # config.toml の値を 1 回だけ上書
 
 ## 2. 認証
 
-Codex の認証情報は `~/.codex/auth.json` に保存されます。**Nix では配りません**
-(→ [5 章](#5-nix-で管理しないもの))。switch 後に 1 回だけ実行します。
+Codex の認証情報は `~/.codex/auth.json` に保存されます。**リポジトリでは配りません**
+(→ [5 章](#5-リポジトリで管理しないもの))。`./install.sh` の後に 1 回だけ実行します。
 
 ```bash
 codex login          # ChatGPT アカウントでブラウザ認証
@@ -98,85 +96,79 @@ Claude Code との違いは 2 点です。
   `<!-- ... -->` を落としますが、Codex はそのまま読みます。
 
 なお `$CODEX_HOME/AGENTS.override.md` を置くと同じディレクトリの `AGENTS.md` より
-優先されます (home-manager の `programs.codex.contextOverride`)。一時的に共通ルールを
-外したいときの逃げ道ですが、このリポジトリでは使っていません。
+優先されます。一時的に共通ルールを外したいときの逃げ道ですが、このリポジトリでは使っていません。
 
 ## 4. このリポジトリでの配り方
 
-**配布元は `home/claude-code/` のままにして、`home/codex.nix` が読んで連結します。**
+**配布元は Claude Code と同じ `home/.claude/` にして、`scripts/codex-agents.sh` が読んで連結します。**
 共通ルールを 2 箇所に書くと必ず片方が古くなるためです。
 
 ```
-home/claude-code/CLAUDE.md            ─┐
-home/claude-code/rules/git-workflow.md ├─ 連結 ─→ ~/.codex/AGENTS.md (166 行)
-home/claude-code/rules/git-worktree.md ─┘
-                                    ─→ ~/.claude/CLAUDE.md + ~/.claude/rules/
+home/.claude/CLAUDE.md              ─┐
+home/.claude/rules/git-workflow.md   ├─ 連結 (codex-agents.sh) ─→ ~/.codex/AGENTS.md (167 行。実ファイル)
+home/.claude/rules/git-worktree.md  ─┘
+                                    ─→ symlink (install.sh link) ─→ ~/.claude/CLAUDE.md + ~/.claude/rules/
 ```
 
-```nix
-# home/codex.nix (抜粋)
-context = lib.concatStringsSep "\n" (
-  [ preamble ] ++ map (path: toCodexBranch (readWithoutComments path)) [
-    ./claude-code/CLAUDE.md
-    ./claude-code/rules/git-workflow.md
-    ./claude-code/rules/git-worktree.md
-  ]
-);
-```
+`./install.sh post` が `scripts/codex-agents.sh` の標準出力を `~/.codex/AGENTS.md` に書きます。
+連結するファイルはスクリプト冒頭の `files=(...)` 配列に列挙しています。
 
-- `readWithoutComments` は `builtins.split` で HTML コメントを落とします。
-  人間向けの注記 (「実体は dotfiles-nix にある」など) を Codex に指示として
+- HTML コメントは `perl -0pe 's/<!--.*?-->//gs'` で落とします。
+  人間向けの注記 (「実体は dotfiles の home/.claude/CLAUDE.md」など) を Codex に指示として
   読ませないためです ([3 章](#3-指示ファイルの階層))。
-- `toCodexBranch` はブランチの接頭辞を `claude/<topic>` → `codex/<topic>` に読み替えます
-  (`lib.replaceStrings`)。どちらのエージェントが切ったブランチか `git branch` で
-  分かるようにするためです。置換は 1 箇所で済ませたいので、**共通ルール側では接頭辞を
-  必ず `claude/<topic>` という同じ表記で書きます**。
-- `preamble` は「このファイルは生成物」「`~/.claude/rules/*.md` への参照は後半に連結済み」
-  「ブランチは `codex/<topic>`」「`claude --worktree` は使わない」の 4 点を先に書いています。
+- ブランチの接頭辞を `sed` で `claude/<topic>` → `codex/<topic>` に読み替えます。
+  どちらのエージェントが切ったブランチか `git branch` で分かるようにするためです。
+  置換は 1 箇所で済ませたいので、**共通ルール側では接頭辞を必ず `claude/<topic>` という
+  同じ表記で書きます**。
+- 先頭の前置きに「このファイルは生成物」「`~/.claude/rules/*.md` への参照は後半に連結済み」
+  「ブランチは `codex/<topic>`」「`claude --worktree` は使わない」の 4 点を書いています。
   連結すると元ファイル中の参照が宙に浮くためと、Claude Code 専用の逃げ道が
   そのまま残るためです。
-- 置換漏れは `assertions` で評価時に落とします (`nix flake check` で気付ける)。
-  `claude/<topic>` の表記が変わって `toCodexBranch` が無言で何もしなくなる事故を防ぐためです
-  (壊して確認済み)。
-- **`rules/nix.md` は入れていません。** あれは `paths:` 付きで「`.nix` を読んだときだけ
-  載る」前提のルールなので、常時載る AGENTS.md には重すぎます。`.nix` を Codex に
-  触らせたいリポジトリでは、そのリポジトリ側の `AGENTS.md` に書きます。
+- 置換漏れは、出力に `codex/<topic>` が 1 つも無ければスクリプトが exit 1 で止めます
+  (`install.sh post` もそこで止まる)。`claude/<topic>` の表記が変わって `sed` が無言で
+  何もしなくなる事故を防ぐためです。
+- `home/.claude/rules/` に**新しいファイルを足しても自動では連結されません**。
+  常時載せたいルールなら `scripts/codex-agents.sh` の `files=(...)` にも足します。
+  `paths:` 付きの「該当ファイルを読んだときだけ」のルール (`rules/nix.md` がこれ) は、
+  常時載る AGENTS.md には重すぎるので足しません。`.nix` を Codex に触らせたいリポジトリでは、
+  そのリポジトリ側の `AGENTS.md` に書きます。
+
+> `scripts/codex-agents.sh` を手で流して 167 行が出ること、HTML コメントが残らないこと、
+> `codex/<topic>` に置換されることは確認済み。
 
 共通ルールを足す・直す手順は Claude Code 側と同じです
 (→ [claude-code.md 5 章](../claude-code/claude-code.md#5-ルールを足す直す手順))。
-`home/claude-code/` を編集して `git add` → `home-manager switch` すると、
-`~/.claude/` と `~/.codex/AGENTS.md` の両方が同時に更新されます。
+ただし **Claude Code 側は symlink なので即反映されるのに対し、`~/.codex/AGENTS.md` は
+生成物なので `./install.sh post` を流すまで古いまま**です。
 
-## 5. Nix で管理しないもの
+## 5. リポジトリで管理しないもの
 
-**「ツール自身が書き込むファイルは Nix で配らない」**という原則は Claude Code と同じです。
+**「ツール自身が書き込むファイルはリポジトリで配らない」**という原則は Claude Code と同じです。
 
 | 対象 | 理由 |
 | --- | --- |
-| `~/.codex/config.toml` | TUI で選んだモデルや承認したコマンドの記憶が落ちる。Nix で配ると読み取り専用の symlink になって書き込みが失敗する |
+| `~/.codex/config.toml` | TUI で選んだモデルや承認したコマンドの記憶を Codex が書き込む。リポジトリに置くと、そのたびにマシンごとの差分が出る |
 | `~/.codex/auth.json` | `codex login` が書く認証情報 |
 | `~/.codex/sessions/`, `history.jsonl` | セッションログ。マシンローカルで良い |
 
-`config.toml` を宣言しないので、モデルや `sandbox_mode` の既定は Codex 本体の
-既定値のままです。固定したくなったら `programs.codex.settings` に書けますが、
-その項目は TUI から変更できなくなります。
+`config.toml` を配らないので、モデルや `sandbox_mode` の既定は Codex 本体の
+既定値のままです。
 
-一時的に変えたいだけなら `codex -c <key>=<value>` か、`programs.codex.profiles` で
-`~/.codex/<name>.config.toml` を配って `codex --profile <name>` で選ぶ手もあります
-(profiles は Nix 管理でも衝突しません。未使用)。
+一時的に変えたいだけなら `codex -c <key>=<value>` を使います。
+`~/.codex/config.toml` の `[profiles.<name>]` に組を書いて `codex --profile <name>` で選ぶ手もあります
+(未使用・未確認)。
 
 ## 6. ハマりどころ
 
-- **`codex update` は使わない。** バイナリは Nix store にあり書き込めません。
-  上げるのは `nix flake update nixpkgs` (abbr: `nfu`) → `home-manager switch`。
-- **`~/.codex/AGENTS.md` は Nix store への symlink なので直接編集できない。**
-  直すのは `home/claude-code/` 側です。その場限りの指示はリポジトリの `AGENTS.md` に書きます。
-- **switch 前に実ファイルの `~/.codex/AGENTS.md` があると
-  `Existing file ... would be clobbered` で止まる。**
-  中身を `home/claude-code/` に取り込んでから元を消します
-  (→ [nix-concepts.md 7 章](../nix/nix-concepts.md#7-外部ツールによる変更を-nix-に取り込む))。
+- **`codex update` は使わない。** バイナリは mise が版を管理しているので、
+  自己更新で差し替えると `mise ls` の表示と実体がずれます。上げるのは `mise upgrade codex` → `./install.sh tools`。
+- **`~/.codex/AGENTS.md` を直接編集しても、次の `./install.sh post` で上書きされる。**
+  生成物です (退避もしない)。直すのは `home/.claude/` 側です。
+  その場限りの指示はリポジトリの `AGENTS.md` に書きます。
+- **Nix 版から移行すると `~/.codex/AGENTS.md` が Nix store への symlink のまま残っている。**
+  `install.sh post` が消してから書き直すので、何もしなくてよい。
 - **ブランチの接頭辞は `codex/<topic>`** です (Claude Code は `claude/<topic>`)。
-  共通ルール側の表記は `claude/<topic>` のままで、`home/codex.nix` が置換しています。
+  共通ルール側の表記は `claude/<topic>` のままで、`scripts/codex-agents.sh` が置換しています。
   共通ルールに新しくブランチ名を書くときは、この表記を崩さないでください
   (崩すと置換から漏れて `claude/` のまま Codex に配られます)。
 - **Claude Code と同じ worktree で同時に走らせない。** 片方の編集がもう片方の前提を壊します
@@ -189,5 +181,4 @@ context = lib.concatStringsSep "\n" (
 - [claude-code.md](../claude-code/claude-code.md) — 指示ファイルの階層と書き方の指針 (共通の考え方はこちら)
 - [1password-direnv.md](../secrets/1password-direnv.md) — API キーを平文で置かずに渡す
 - [git-worktree.md](../git/git-worktree.md) — 並列エージェント運用と worktree のライフサイクル
-- 一次情報: <https://developers.openai.com/codex/config-reference> /
-  home-manager の `programs.codex` オプション
+- 一次情報: <https://developers.openai.com/codex/config-reference>

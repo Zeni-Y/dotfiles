@@ -1,0 +1,28 @@
+# L0 base: root が要るもの (Ubuntu / Debian)。scripts/system.sh が読む。
+# ここに置くのは「mise のビルド済みバイナリでは入らない / 入れるべきでない」ものだけ。
+# CLI ツールの大半は home/.config/mise/config.toml (root 不要) にある。
+
+git               # mise より前に要る。共有サーバーにも大抵ある
+curl
+ca-certificates
+xz-utils          # mise が .tar.xz の配布物を展開する
+unzip
+rsync
+wget
+locales           # ja_JP.UTF-8 / en_US.UTF-8 の生成
+
+# C ツールチェイン。wheel の無い Python パッケージのネイティブ拡張などに要る。
+# コンパイラは共有ライブラリとヘッダの塊で、ユーザー層に置くと壊れやすい。
+build-essential
+pkg-config
+
+# mise が入れる node (公式のビルド済みバイナリ) が実行時に読む。Ubuntu の最小構成
+# (Docker の ubuntu イメージなど) には入っておらず、無いと node の導入ごと失敗し、
+# それに依存する npm:bash-language-server / npm:pyright も入らない。
+libatomic1
+
+python3           # hiraku のサーバー
+perl              # scripts/codex-agents.sh・scripts/texlive.sh
+htop
+
+socat             # WSL の ssh-agent 中継 (home/.local/bin/wsl-ssh-agent-relay)

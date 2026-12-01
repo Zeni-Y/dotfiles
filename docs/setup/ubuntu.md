@@ -1,22 +1,31 @@
 # リモート接続先の Ubuntu でのセットアップ
 
-対象は **SSH で入って使う素の Ubuntu** (実マシン / VM / 共有サーバ)。
+対象は **SSH で入って使う Ubuntu** (実マシン / VM / 共有サーバ)。
 Windows 上に作るなら [wsl2.md](./wsl2.md)、使い捨ての検証なら
 [docker/](../../docker/) を使う。
 
+流れは全環境で共通の 2 段:
+
+1. **L0 — root が要るもの** (`scripts/system.sh`)。コンパイラ・ロケール・python3 など。
+   sudo が無い共有サーバでは**飛ばす**
+2. **L1〜L3 — root が要らないもの** (`./install.sh`)。mise で CLI を入れ、
+   `home/` を `~/` に symlink し、git の個人情報などを生成する
+
+層の分け方と理由は [plans/nixless-mise-symlink-redesign.md](../../plans/nixless-mise-symlink-redesign.md)。
+
 WSL2 との一番の違いは SSH まわり:
 
-- **秘密鍵をリモートに置かない。** 手元 (WSL2) の 1Password agent を
-  agent forwarding で持ち込む (→ [5 章](#5-ssh-agent--鍵はリモートに置かない))
-- systemd は普通の Ubuntu なら最初から動いているので、WSL のような
-  有効化手順 (wsl2.md 3 章) は要らない
+- **秘密鍵をリモートに置かない。** さらに先のサーバーへ ssh するときは、手元 (WSL2) の
+  1Password agent を agent forwarding で持ち込む (→ [5 章](#5-ssh-agent--鍵はリモートに置かない))。
+  GitHub との通信は https + `gh` なので、git には agent は要らない
+- WSL の agent 中継 (wsl2.md 7-4 章) は使わないので、systemd の有無は関係ない
 
 ## 目次
 
 1. [前提の確認](#1-前提の確認)
 2. [リポジトリの配置](#2-リポジトリの配置)
-3. [Nix のインストール (setup.sh)](#3-nix-のインストール-setupsh)
-4. [初回 switch](#4-初回-switch)
+3. [L0: root が要るパッケージ (system.sh)](#3-l0-root-が要るパッケージ-systemsh)
+4. [初回 install.sh](#4-初回-installsh)
 5. [SSH agent — 鍵はリモートに置かない](#5-ssh-agent--鍵はリモートに置かない)
 6. [ハマりどころ](#6-ハマりどころ)
 
@@ -25,80 +34,148 @@ WSL2 との一番の違いは SSH まわり:
 ## 1. 前提の確認
 
 ```bash
-sudo -v                        # sudo が使えること (無い環境はサポート外 → README)
-systemctl is-system-running    # running / degraded なら OK
+sudo -v                                  # 通れば root あり。通らなければ共有サーバ扱い
+command -v git curl perl python3         # 共有サーバでも大抵ある
 ```
 
-`degraded` はどれかのサービスが失敗しているだけで、Nix には影響しない。
-`offline` や `command not found` なら systemd が動いていないので、
-[setup.sh の `--init-none` 経路](../../README.md#前提ソフトウェアのインストール)になる
-(コンテナ以外でそうなることはまず無い)。
+| 結果 | 進め方 |
+| --- | --- |
+| `sudo -v` が通る | 3 章で L0 を入れてから 4 章 |
+| `sudo -v` が通らない (共有サーバ) | 3 章を飛ばして 4 章。欠けたものは `./install.sh check` が一覧で出すので、その機能は諦める |
+
+`./install.sh` 自体が要るのは `git` と `curl` (mise の取得と LazyVim starter の clone)。
+`perl` は Codex 用の `~/.codex/AGENTS.md` の生成 (`scripts/codex-agents.sh`)、
+`python3` は [hiraku](../cli/hiraku.md) が使う。
 
 ---
 
 ## 2. リポジトリの配置
 
 ghq の標準レイアウトに置く。worktree を同じ root に集約するため、
-この階層でなければならない (→ [git-worktree.md 7 章](../git/git-worktree.md#7-集約派で揃える--gwq-と-herdr-を合わせる))。
+この階層にしておく (→ [git-worktree.md 7 章](../git/git-worktree.md#7-集約派で揃える--gwq-と-herdr-を合わせる))。
 
 ```bash
+# root がある素の Ubuntu で git が無いときだけ
 sudo apt-get update && sudo apt-get install -y git curl ca-certificates
+
 mkdir -p ~/ghq/github.com/Zeni-Y
 cd ~/ghq/github.com/Zeni-Y
 git clone https://github.com/Zeni-Y/dotfiles-nix.git
 cd dotfiles-nix
 ```
 
-clone は **HTTPS でよい**。鍵をまだ持ち込んでいない段階でも通るし、
-push は `home/git.nix` の `pushInsteadOf` が SSH に読み替えるので、
-agent forwarding (5 章) さえ効いていればそのまま push できる。
+公開リポジトリなので clone に認証は要らない。GitHub との通信はこの後も https のまま
+(ssh への書き換えはしない。理由は [github-auth.md](../git/github-auth.md))。
+push するマシンでは、4 章の後で `gh auth login` を 1 回する。
 
 ---
 
-## 3. Nix のインストール (setup.sh)
+## 3. L0: root が要るパッケージ (system.sh)
+
+**共有サーバ (sudo 無し) ではこの章を飛ばす。**
+
+まず何が足りないかを見る。引数無しなら表示するだけで何も変えない。
 
 ```bash
-./scripts/setup.sh
+./scripts/system.sh              # base (packages/apt.txt) の不足を表示
+./scripts/system.sh office tex   # 任意のグループも調べる
 ```
 
-**出力の最初の行を必ず確認する。**
-
-```
-==> sudo + systemd を検出しました → 通常の Nix をインストールします
-```
-
-これが出れば通常経路。`systemd が無い環境を検出しました` と出たら
-1 章に戻って systemd の状態を確認する。インストール後:
+足りないものがあれば入れる。sudo を使うので**人間が実行する**。
 
 ```bash
-exec bash
-nix --version
+./scripts/system.sh --apply              # base だけ
+./scripts/system.sh --apply office tex   # 任意のグループも
 ```
+
+| グループ | 一覧 | 中身 |
+| --- | --- | --- |
+| `base` | `packages/apt.txt` | git / curl / xz-utils / locales / build-essential / python3 / perl / socat など |
+| `office` | `packages/apt-office.txt` | LibreOffice と日本語フォント (pptx を PDF にして確かめる) |
+| `tex` | `packages/apt-tex.txt` | 日本語 LaTeX (→ [latexmk.md](../cli/latexmk.md))。root が無いなら `scripts/texlive.sh` |
+
+`scripts/system.sh` はパッケージを入れるだけで、ロケールの生成 (`locale-gen`) まではしない。
+日本語ロケールが要るなら `sudo locale-gen ja_JP.UTF-8 en_US.UTF-8` も実行する。
 
 ---
 
-## 4. 初回 switch
+## 4. 初回 install.sh
 
-`flake.nix` の `userInfo` を確認する。**`username` はそのマシンの
-OS ユーザー名と一致している必要がある** (`home.homeDirectory` の導出元)。
-`windowsUsername` はリモートでは触らなくてよい — Windows agent への中継
-(`home/wsl-ssh-agent.nix`) は npiperelay が見つからないホストでは
-自動でスキップされる。
+`user.env` の個人情報を確認する。旧 `flake.nix` の `userInfo` に相当する。
 
 ```bash
-./scripts/configure-user.sh    # 対話的に userInfo を一括設定 ($EDITOR flake.nix でもよい)
+$EDITOR user.env
 ```
 
-適用する。**初回は `-b backup` が必須**
-(理由と挙動は [README の「-b backup の挙動」](../../README.md#-b-backup-の挙動))。
+| 項目 | 用途 |
+| --- | --- |
+| `GIT_NAME` / `GIT_EMAIL` | `~/.config/git/local` の `user.name` / `user.email` |
+| `GITHUB_USER` | `ghq.user` (`ghq get <repo>` で owner を省略したときの補完先) |
+| `WINDOWS_USER` | WSL の agent 中継だけが使う。リモートでは触らなくてよい |
+
+Nix 版と違い、OS のユーザー名を揃える必要は無い (`$HOME` をそのまま使う)。
+
+**Nix + Home Manager 版から移行するマシンでは**、先に Home Manager の symlink を外す。
+外さないと `~/.config/fish/` などが Nix store へのディレクトリ symlink のまま残り、
+`install.sh link` が次のように止まる。
+
+```
+✗ /home/zenimoto/.config/... が symlink になっている (→ /nix/store/...)。Home Manager の名残なら先に `home-manager uninstall` を実行する。違うなら退避してから再実行する
+```
 
 ```bash
-nix run home-manager/master -- switch -b backup --flake '.#zenimoto@ubuntu'
+home-manager uninstall
 ```
 
-終わったら新しいシェルを開き、fish + pure プロンプトになれば成功。
-以降は [README の「日々の運用」](../../README.md#日々の運用) に合流する
-(`hms` はリポジトリに cd してから)。
+適用する。**本体のチェックアウト (`~/ghq/github.com/Zeni-Y/dotfiles-nix`) から実行する。**
+worktree から実行すると symlink の先が worktree になり、worktree を消した瞬間に全部切れるので、
+`install.sh` は拒否する。
+
+```bash
+./install.sh
+```
+
+引数無しだと次の 6 手順を順に実行する。`./install.sh link check` のように選んでも呼べる。
+何度実行してもよい。
+
+| 手順 | やること |
+| --- | --- |
+| `link` | `home/` 以下を `~/` の同じ相対パスへファイル単位で symlink。既存の実ファイルは `*.pre-dotfiles` に退避してから張る |
+| `rc` | `~/.bashrc` に `~/.config/dotfiles/bashrc` を読む 1 行を足す。`~/.bashrc` 自体は奪わない |
+| `env` | `user.env` から `~/.config/git/local` と `~/.config/dotfiles/env` を生成 |
+| `tools` | mise を `~/.local/bin` に入れ、`~/.config/mise/config.toml` のツールを入れる |
+| `post` | fish プラグイン (fisher)・gwq の fish 統合・LazyVim starter・`~/.codex/AGENTS.md` |
+| `check` | L0 の不足と、張られていない symlink を一覧表示 (何も変えない) |
+
+`tools` では mise が版の解決に GitHub API を叩く。未認証だと 1 時間 60 回までで、
+ツールが 30 個あると初回で使い切ることがある。`gh` にログイン済みならその token を借りるが、
+初回はまだ `gh` が無い。回数制限で落ちたら、入った `gh` でログインしてから流し直す。
+
+```bash
+gh auth login
+./install.sh tools post check
+```
+
+終わったら新しいシェルを開く。bash が `~/.config/dotfiles/bashrc` の末尾で fish に `exec` し、
+pure プロンプトが出れば成功。
+
+```bash
+exec bash         # → fish に切り替わる
+./install.sh check
+```
+
+> `link` / `rc` / `env` / `check` は仮の HOME で確認済み。mise でのツール導入 (`tools`) と
+> その後の `post` は実機で流していない (未確認)。
+
+以降の運用は fish の短縮入力で回す (→ [fish-abbr.md 3 章](../shell/fish-abbr.md#3-定義済み-abbreviation-一覧))。
+
+| やりたいこと | コマンド |
+| --- | --- |
+| 設定ファイルを編集した | 何もしない (symlink なので即反映) |
+| `home/` にファイルを足した / 消した | `dfi` (= `$DOTFILES_DIR/install.sh`)。`./install.sh link` だけでもよい |
+| mise にツールを足した | `dfi`。`./install.sh tools` だけでもよい |
+| ツールを更新する / 古いものを見る | `mu` (= `mise upgrade` + `./install.sh tools`) / `mo` (= `mise outdated`) |
+| 何が欠けているか見る | `dfc` (= `$DOTFILES_DIR/install.sh check`) |
 
 ---
 
@@ -116,7 +193,7 @@ ssh-add -l    # 手元の鍵一覧が見えれば forwarding が効いている
 ```
 
 再接続すると転送ソケット (`SSH_AUTH_SOCK`) のパスは毎回変わるが、
-herdr 内のペインには `home/herdr.nix` の固定パス機構
+herdr 内のペインには `home/.config/fish/config.fish` の固定パス機構
 (`~/.ssh/ssh_auth_sock`) が新しいソケットを届けるので、
 開きっぱなしのペインもそのまま使える。
 
@@ -130,7 +207,18 @@ herdr 内のペインには `home/herdr.nix` の固定パス機構
   (`sshd_config` を確認)。
 - **herdr の古いペインだけ agent が効かない**。
   固定パスの symlink が古い。herdr の外で新しいシェルを 1 つ開くと
-  張り直される (→ `home/herdr.nix` のコメント)。
-- **`nix-daemon` が落ちている / `big-lock: Permission denied`**。
-  `sudo systemctl start nix-daemon`。詳細は
-  [README の「既知のハマりどころ」](../../README.md#既知のハマりどころ)。
+  張り直される (→ `home/.config/fish/config.fish` の「SSH agent」節)。
+- **`install.sh` が `worktree (...) から実行している` で止まる**。
+  仕様。本体のチェックアウトで実行する。試すだけなら `--force` を付ける
+  (symlink と `DOTFILES_DIR` の先が worktree になるので、試した後は本体から
+  `./install.sh link env` で張り直す)。
+- **`既存のファイルを退避した: ~/.xxx → ~/.xxx.pre-dotfiles`**。
+  `link` は実ファイルを上書きせず退避する。中身を見て、残したい設定があれば `home/` 側に移し、
+  `*.pre-dotfiles` は消してよい。
+- **一部のツールだけ入らない (`入らなかったツールがある`)**。
+  API の回数制限 (4 章) のほか、共有サーバの古い glibc で動かないバイナリが原因になりうる (未確認)。
+  `mise ls` で何が欠けているかを見て、その環境で要らなければ放っておいてよい。
+  fish の設定は無いコマンドを `command -q` で避けているので、シェル自体は壊れない。
+- **`git pull` が `Permission denied (publickey)`**。
+  remote が `git@github.com:` のまま。https に直す (→ [github-auth.md](../git/github-auth.md))。
+- **push が `Authentication failed`**。このマシンでまだ `gh auth login` していない。

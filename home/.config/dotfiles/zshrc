@@ -1,0 +1,29 @@
+# ─────────────────────────────────────────────────────────────
+# zsh の設定 (macOS。~/.zshrc の末尾から 1 行で読み込まれる)
+#
+# macOS のログインシェルは /bin/zsh。bash (~/.config/dotfiles/bashrc) と同じく
+# chsh はせず、対話 zsh から fish に exec する。理由もそちらと同じ。
+# ─────────────────────────────────────────────────────────────
+
+# Homebrew は管理しない (入っていれば PATH に載せるだけ)。fish は exec 後に
+# この PATH をそのまま引き継ぐ。
+if [[ -x /opt/homebrew/bin/brew ]]; then
+    eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+fi
+
+#   ~/.local/bin  … mise 本体と、mise で入れたツールへの symlink・自作スクリプト
+#   ~/.unity/bin  … Unity Hub の CLI
+typeset -U path
+path=("$HOME/.local/bin" "$HOME/.unity/bin" $path "$HOME"/.local/texlive/bin/*(N/))
+export PATH
+
+[[ -r "$HOME/.config/dotfiles/env" ]] && . "$HOME/.config/dotfiles/env"
+
+export EDITOR=nvim
+export VISUAL=nvim
+export GHQ_ROOT="$HOME/ghq"
+export DISABLE_AUTOUPDATER=1
+
+if [[ -o interactive ]] && [[ -z "${DOTFILES_NO_FISH:-}" ]] && (( $+commands[fish] )); then
+    exec fish
+fi
