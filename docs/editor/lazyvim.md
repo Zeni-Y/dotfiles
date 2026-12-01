@@ -1,9 +1,9 @@
 # Neovim + LazyVim — 使い方とライフサイクル
 
 エディタは Neovim に [LazyVim](https://www.lazyvim.org/) を載せた構成です。
-**Neovim 本体と外部コマンドだけを Nix で管理し、エディタ設定とプラグインは
-`~/.config/nvim` (Nix 管理外) に置く**、という分担になっています
-(唯一の例外は [`lua/plugins/` に Nix が配るファイル](#nix-が配る-luaplugins-のファイル))。
+**Neovim 本体と外部コマンドだけを mise / L0 で入れ、エディタ設定とプラグインは
+`~/.config/nvim` (リポジトリ管理外) に置く**、という分担になっています
+(唯一の例外は [`lua/plugins/` に dotfiles が配るファイル](#dotfiles-が配る-luaplugins-のファイル))。
 
 > 記載しているキーマップは、このリポジトリで実際に入っている LazyVim
 > (`install_version: 8`, picker/explorer が **snacks** な世代) のものです。
@@ -28,40 +28,44 @@
 
 | 層 | 管理者 | 実体 |
 | --- | --- | --- |
-| Neovim 本体 / nodejs / tree-sitter | Nix (`home/editors/neovim.nix`) | `~/.nix-profile/bin/nvim` |
-| LazyVim が要求する外部コマンド (git, ripgrep, fd, lazygit, gcc, make, curl, unzip) | Nix (`home/packages.nix`, `home/git.nix`) | 同上 |
-| `EDITOR` / `VISUAL` / `vi`・`vim` エイリアス | Nix (`home/editors/neovim.nix`) | セッション変数とシェル alias |
-| **エディタ設定 (options / keymaps / plugins)** | **ユーザ (Nix 管理外)** | `~/.config/nvim/` |
-| うち「マシン間で揃えたい」プラグイン spec | Nix (`home/editors/nvim/plugins/`) | `~/.config/nvim/lua/plugins/<name>.lua` (symlink) |
+| Neovim 本体 / node / tree-sitter | mise (`home/.config/mise/config.toml`) | `~/.local/share/mise/installs/` (`~/.local/bin/nvim` の symlink から呼ぶ) |
+| LazyVim が要求する外部コマンドのうち ripgrep / fd / lazygit | mise (同上) | 同上 |
+| 同じく git / gcc / make / curl / unzip | L0 (`packages/apt.txt`。macOS は Xcode CLT) | `/usr/bin` |
+| `EDITOR` / `VISUAL` | `home/.config/fish/conf.d/00-dotfiles.fish` / `home/.config/dotfiles/bashrc` | 環境変数 |
+| `vi`・`vim` エイリアス | `home/.config/fish/config.fish` / `home/.config/dotfiles/bashrc` | シェル alias |
+| **エディタ設定 (options / keymaps / plugins)** | **ユーザ (リポジトリ管理外)** | `~/.config/nvim/` |
+| うち「マシン間で揃えたい」プラグイン spec | dotfiles (`home/.config/nvim/lua/plugins/`) | `~/.config/nvim/lua/plugins/<name>.lua` (symlink) |
 | **プラグイン本体** | **lazy.nvim** | `~/.local/share/nvim/lazy/` |
 | **LSP サーバ・フォーマッタ** | **mason.nvim** | `~/.local/share/nvim/mason/` |
 
-`programs.neovim` (Home Manager のモジュール) を**あえて使っていません**。
-あれは `~/.config/nvim/init.lua` を Nix store 上に生成して symlink するため、
+`~/.config/nvim` を丸ごとリポジトリに入れて symlink することは**あえてしていません**。
 
-- LazyVim starter が置く `init.lua` と衝突する
-- `lazy-lock.json` のように **Neovim 自身が書き込むファイル**を置けない
-  (symlink 先が読み取り専用の Nix store になる)
+- 中身は LazyVim starter を初期値にして手元で育てるもので、starter 側の構成
+  (`init.lua` / `lua/config/*.lua` / `example.lua`) をこのリポジトリで抱え込みたくない
+- `lazy-lock.json` / `lazyvim.json` は **Neovim 自身が書き込むファイル**で、
+  リポジトリに入れると `:Lazy update` のたびにマシンごとの差分が出る
 
-という二重の理由で LazyVim と噛み合いません。
-代わりに失われる `defaultEditor` / `viAlias` / `vimAlias` は、
-`home.sessionVariables` とシェルの `shellAliases` で補っています
-(alias なので、スクリプト中の `vim ...` はシステムの vim に落ちる点だけ注意)。
+Nix 版では `programs.neovim` (Home Manager のモジュール) を避ける理由として
+「生成した `init.lua` が読み取り専用の Nix store に置かれ、`lazy-lock.json` も書けない」が
+ありましたが、今は symlink 先が書き込めるリポジトリなので、残っている理由は上の 2 つです。
 
-つまり **`home-manager switch` でエディタの設定は変わらないし、世代を切り戻しても
-戻りません**。これは意図的なトレードオフです (プラグイン更新のたびに Nix を
-リビルドしなくてよい / マシン間の再現性は `~/.config/nvim` を自分で git 管理して担保する)。
+`install.sh` は `home/` のファイルを**ファイル単位で**張るので、`home/.config/nvim/` に
+置いたファイルだけが symlink になり、starter が置くファイルとは同じディレクトリで共存します。
+
+つまり **`./install.sh` を流し直してもエディタの設定は変わりません** (starter を置くのは初回だけ)。
+これは意図的なトレードオフです (プラグイン更新のたびにリポジトリに差分を出さない /
+マシン間の再現性は `~/.config/nvim` を自分で git 管理して担保する)。
 
 ---
 
 ## 2. ライフサイクル
 
 ```
-1. home-manager switch
-     └─ activation (lazyvimStarter)
-          ├─ ~/.config/nvim が「無いときだけ」LazyVim starter を clone
+1. ./install.sh (link → … → post)
+     ├─ link: ~/.config/nvim/lua/plugins/snacks-explorer.lua だけを先に symlink
+     └─ post: ~/.config/nvim/init.lua が「無いときだけ」LazyVim starter を clone して中身をコピー
           │    (.git は削除。以降は完全に自分の設定として扱える)
-          └─ 既にあれば一切触らない  ← 2 回目以降の switch は no-op
+          └─ init.lua が既にあれば一切触らない  ← 2 回目以降の install.sh は no-op
 
 2. 初回 nvim 起動
      ├─ init.lua → lua/config/lazy.lua が lazy.nvim を bootstrap
@@ -78,16 +82,15 @@
 
 4. 壊れた・作り直したい
      └─ rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
-        home-manager switch   → starter を取り直して 2. からやり直し
+        ./install.sh link post   → symlink を張り直し、starter を取り直して 2. からやり直し
 ```
 
-activation が clone に失敗したとき (ネットワークが無い環境など) は警告を出して
-switch 自体は続行します。後から手動でやるなら:
+「ディレクトリの有無」ではなく `init.lua` の有無で判断しているのは、`link` が
+`lua/plugins/` の 1 ファイルを先に置くので、`~/.config/nvim` 自体は初回から存在するためです。
 
-```bash
-git clone --depth 1 https://github.com/LazyVim/starter ~/.config/nvim
-rm -rf ~/.config/nvim/.git
-```
+clone に失敗したとき (ネットワークが無い環境など) は
+`LazyVim starter の取得に失敗した (ネットワーク?)。後で ./install.sh post` と警告を出して
+残りの手順は続行します。後から `./install.sh post` を流し直せば取り直します。
 
 ---
 
@@ -101,7 +104,7 @@ rm -rf ~/.config/nvim/.git
 | `~/.config/nvim/lua/config/autocmds.lua` | ユーザ | autocmd |
 | `~/.config/nvim/lua/config/lazy.lua` | starter | lazy.nvim の bootstrap と LazyVim の読み込み |
 | `~/.config/nvim/lua/plugins/*.lua` | ユーザ | プラグインの追加・上書き (ファイル名は自由) |
-| `~/.config/nvim/lua/plugins/snacks-explorer.lua` | **Nix** | 下記「Nix が配る…」参照。読み取り専用の symlink |
+| `~/.config/nvim/lua/plugins/snacks-explorer.lua` | **dotfiles** | 下記「dotfiles が配る…」参照。リポジトリの `home/.config/nvim/lua/plugins/snacks-explorer.lua` への symlink |
 | `~/.config/nvim/lazy-lock.json` | lazy.nvim | プラグインの固定リビジョン (**git 管理推奨**) |
 | `~/.config/nvim/lazyvim.json` | LazyVim | 有効化した Extra の一覧 |
 | `~/.local/share/nvim/lazy/` | lazy.nvim | プラグインの実体 |
@@ -109,7 +112,8 @@ rm -rf ~/.config/nvim/.git
 | `~/.local/state/nvim/` | Neovim | undo 履歴・shada・セッション・ログ |
 
 `~/.config/nvim` ごと別リポジトリで管理したい場合は、そこで `git init` して push すれば
-よいだけです。この dotfiles 側は「無ければ starter を置く」以上のことをしません。
+よいだけです。この dotfiles 側は「無ければ starter を置く」と `lua/plugins/` の 1 ファイルを
+張る以上のことをしません。
 
 ---
 
@@ -213,28 +217,30 @@ return {
 
 なお LazyVim 既定の options (`number` / `relativenumber` / `expandtab` /
 `tabstop=2` / `shiftwidth=2` / `ignorecase` / `smartcase` / `termguicolors` 等) は
-このリポジトリが以前 Nix 側の `extraConfig` で持っていた値と同じなので、
+このリポジトリがさらに以前 Nix 側の `extraConfig` で持っていた値と同じなので、
 移植は不要でした。変えたくなったら `options.lua` に書きます。
 
-### Nix が配る `lua/plugins/` のファイル
+### dotfiles が配る `lua/plugins/` のファイル
 
-「どのマシンでも同じにしたい」プラグイン spec に限り、この dotfiles 側に置いて
-`xdg.configFile` で `~/.config/nvim/lua/plugins/` に **ファイル単位で** symlink します。
+「どのマシンでも同じにしたい」プラグイン spec に限り、この dotfiles 側の
+`home/.config/nvim/lua/plugins/` に置き、`./install.sh link` が
+`~/.config/nvim/lua/plugins/` に **ファイル単位で** symlink します。
 
 | dotfiles 側 | 配布先 | 中身 |
 | --- | --- | --- |
-| `home/editors/nvim/plugins/snacks-explorer.lua` | `~/.config/nvim/lua/plugins/snacks-explorer.lua` | ファイルツリーで隠しファイルと gitignore 済みを常時表示 (`.git` は除外) |
+| `home/.config/nvim/lua/plugins/snacks-explorer.lua` | `~/.config/nvim/lua/plugins/snacks-explorer.lua` | ファイルツリーで隠しファイルと gitignore 済みを常時表示 (`.git` は除外) |
 
-`lua/plugins/*.lua` は lazy.nvim が**読むだけ**で書き戻さないため、read-only な
-Nix store への symlink でも困りません (`init.lua` や `lazy-lock.json` とはここが違う)。
-ディレクトリごと `xdg.configFile` にしないのは、starter の `example.lua` と衝突するのと、
-手元で 1 ファイル試しに足すことができなくなるからです。
+`lua/plugins/*.lua` は lazy.nvim が**読むだけ**で書き戻さないため、リポジトリに置いても
+マシンごとの差分が出ません (`lazy-lock.json` とはここが違う)。
+ディレクトリごと張らずファイル単位にしているのは、starter の `example.lua` と同居させるのと、
+手元で 1 ファイル試しに足せるようにするためです。
 
-- **編集は dotfiles 側**。配布先を nvim から開いても Nix store なので保存できません。
-  直したら `home-manager switch` (人間が実行) で反映し、`:Lazy reload` か nvim 再起動。
-- **新しいファイルを足したら `git add`** を忘れないこと。flake は git 管理下しか見ません。
-- 既に同名の実ファイルが `~/.config/nvim/lua/plugins/` にあると activation が
-  `Existing file ... would be clobbered` で止まります。手元のものを退避してから switch します。
+- **編集はどちらのパスからでもよい**。配布先は書き込めるリポジトリのファイルへの symlink なので、
+  nvim で `~/.config/nvim/lua/plugins/snacks-explorer.lua` を開いて保存すれば
+  リポジトリの `home/` 側が変わります (git に差分が出る)。反映は `:Lazy reload` か nvim 再起動。
+- **新しいファイルを足したら `./install.sh link`** (または `dfi`) で symlink を張ります。
+- 既に同名の実ファイルが `~/.config/nvim/lua/plugins/` にあると、`link` は
+  `*.pre-dotfiles` に退避してから張ります。中身を見て、要らなければ消します。
 
 ---
 
@@ -249,7 +255,9 @@ Nix store への symlink でも困りません (`init.lua` や `lazy-lock.json` 
    実体は `~/.local/share/nvim/mason/` に落ちます。
 
 不足している外部コマンドは `:checkhealth lazyvim` (と `:LazyHealth`) が教えてくれます。
-`nodejs` は mason 経由で入る多くのサーバが要求するため Nix 側で入れてあります。
+`node` は mason 経由で入る多くのサーバが要求するため mise で入れてあります (`node = "lts"`)。
+bash-language-server と pyright は mise の `npm:` バックエンドでも入れています
+(`home/.config/mise/config.toml`)。
 
 フォーマットは **conform.nvim** (`<leader>cf`、保存時自動フォーマットは
 `<leader>uf` でトグル)、リントは **nvim-lint** が担当します。
@@ -265,14 +273,15 @@ Nix store への symlink でも困りません (`init.lua` や `lazy-lock.json` 
 :Lazy profile    " 起動時間のプロファイル
 ```
 
-- **`lazy-lock.json` が Nix でいう `flake.lock`** です。これを git 管理していれば
+- **`lazy-lock.json` がプラグインの lock ファイル**です。これを git 管理していれば
   「同じプラグイン構成」を別マシンで再現できます。
-- **Home Manager の世代とは無関係**です。`home-manager switch` を巻き戻しても
+- **このリポジトリの履歴とは無関係**です。dotfiles を `git` で巻き戻しても
   プラグインは戻りません。戻したいときは `:Lazy restore`。
-- 完全に作り直すとき:
+- Neovim 本体の更新は `mise upgrade neovim` → `./install.sh tools` (abbr の `mu` は全ツールで両方やる)。
+- 完全に作り直すとき (リポジトリのルートで):
   ```bash
   rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
-  home-manager switch --flake .#zenimoto@ubuntu   # starter を取り直す
+  ./install.sh link post   # symlink を張り直し、starter を取り直す
   ```
   設定を残したい場合は `~/.config/nvim` を消す前に別リポジトリへ push しておくこと。
 
@@ -280,10 +289,10 @@ Nix store への symlink でも困りません (`init.lua` や `lazy-lock.json` 
 
 ## 8. ハマりどころ
 
-- **`~/.config/nvim` は Home Manager の管理下に無い**。switch をやり直しても、
-  世代を切り戻しても、エディタの設定とプラグインは元に戻りません (意図的)。
+- **`~/.config/nvim` はリポジトリの管理下に無い** (`lua/plugins/` の symlink を除く)。
+  `./install.sh` をやり直しても、dotfiles を巻き戻しても、エディタの設定とプラグインは元に戻りません (意図的)。
   再現性が欲しければ `~/.config/nvim` 自体を git 管理してください。
-- **activation は「無いときだけ」clone する**。既に `~/.config/nvim` があれば
+- **`install.sh post` は「無いときだけ」clone する**。既に `~/.config/nvim/init.lua` があれば
   starter で上書きされることはありません (逆に言うと、starter が更新されても
   追従しません。追従したいときは
   <https://github.com/LazyVim/starter> の差分を自分で取り込みます)。
@@ -296,9 +305,9 @@ Nix store への symlink でも困りません (`init.lua` や `lazy-lock.json` 
   alias として定義しているだけなので、シェルスクリプト中の `vim ...` は
   システムの vim (あれば) に落ちます。確実に nvim を使いたい箇所では `nvim` と書きます。
 - **mason が落としてくるバイナリは配布元のビルド済みバイナリ**です。
-  Ubuntu ベースの環境 (このリポジトリの主対象) では問題ありませんが、
-  NixOS ベースのコンテナ (`docker/working_nixos`) では動的リンカが無く
-  起動できないことがあります。その場合は mason を使わず、必要な LSP を
-  `home/packages.nix` に足して `lspconfig` から使うのが確実です。
-- **`:checkhealth` の警告をまず読む**。外部コマンド不足 (fd / ripgrep / gcc など) は
-  Nix 側の問題なので `home/packages.nix` を見ます。
+  普通の Ubuntu / macOS では問題ありませんが、glibc の古い共有サーバでは
+  起動できないものがあるかもしれません (未確認)。その場合は mason を使わず、必要な LSP を
+  `home/.config/mise/config.toml` に足して (`npm:` バックエンドなど) `lspconfig` から使うのが確実です。
+- **`:checkhealth` の警告をまず読む**。外部コマンド不足は、fd / ripgrep / lazygit なら
+  mise (`home/.config/mise/config.toml`)、gcc / make / unzip なら L0 (`packages/apt.txt`) の問題です。
+  `./install.sh check` (abbr `dfc`) でまとめて確かめられます。

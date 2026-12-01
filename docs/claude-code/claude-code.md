@@ -1,4 +1,4 @@
-# Claude Code — 指示ファイルの階層と Nix での配り方
+# Claude Code — 指示ファイルの階層と dotfiles での配り方
 
 Claude Code に「毎回同じことを言い直さない」ための仕組みと、
 それをこのリポジトリからどう配っているかをまとめた資料です。
@@ -12,7 +12,7 @@ Claude Code に「毎回同じことを言い直さない」ための仕組み�
 3. [rules/ — トピック分割とパススコープ](#3-rules--トピック分割とパススコープ)
 4. [このリポジトリでの配り方](#4-このリポジトリでの配り方)
 5. [ルールを足す・直す手順](#5-ルールを足す直す手順)
-6. [Nix で管理しないもの](#6-nix-で管理しないもの)
+6. [リポジトリで管理しないもの](#6-リポジトリで管理しないもの)
 7. [書き方の指針](#7-書き方の指針)
 8. [ハマりどころ](#8-ハマりどころ)
 
@@ -28,8 +28,8 @@ Claude Code のセッションは毎回まっさらなコンテキストから�
 | 書く人 | **人間** | **Claude 自身** |
 | 中身 | 守らせたいルール・規約 | 気づき・学習したパターン |
 | 置き場所 | `~/.claude/`、リポジトリ | `~/.claude/projects/<project>/memory/` |
-| 共有 | git / Nix で配れる | マシンローカル。リポジトリ単位 (worktree 間で共有) |
-| このリポジトリでの扱い | **Nix で宣言的に配る** | 管理しない (→ [6 章](#6-nix-で管理しないもの)) |
+| 共有 | git / symlink で配れる | マシンローカル。リポジトリ単位 (worktree 間で共有) |
+| このリポジトリでの扱い | **`home/.claude/` から symlink で配る** | 管理しない (→ [6 章](#6-リポジトリで管理しないもの)) |
 
 どちらも「強制」ではなく**コンテキスト**です。必ず実行させたい処理
 (コミット前に必ず lint を通す等) はルールではなく hook にします。
@@ -55,7 +55,7 @@ Claude Code のセッションは毎回まっさらなコンテキストから�
 > **他のリポジトリでも同じことを言うか？ → Yes なら user スコープ、No ならリポジトリ側。**
 
 `git worktree で作業する` `main に直接コミットしない` `日本語で答える` は前者。
-`home-manager switch を実行しない` `ref/ を編集しない` は後者です。
+`install.sh を worktree から実行しない` `ref/ を編集しない` は後者です。
 
 ---
 
@@ -79,13 +79,16 @@ frontmatter の `paths:` を書くと**そのグロブに一致するファイ�
 ```markdown
 ---
 paths:
-  - "**/*.nix"
-  - "**/flake.lock"
+  - "README.md"
+  - "docs/**/*.md"
 ---
 
-# Nix / Home Manager
+# このリポジトリのドキュメントを書くとき
 ...
 ```
+
+(このリポジトリの `.claude/rules/docs.md` の冒頭。user スコープの `rules/nix.md` も同じ形で、
+`paths:` に `**/*.nix` / `**/flake.lock` を書いて `.nix` を読んだときだけ載るようにしている。)
 
 `paths:` の無い rules は常に読まれるので、**分割自体はコンテキストの節約になりません**
 (整理のためのもの)。節約したいなら `paths:` を付けるか、そもそも書かないかです。
@@ -96,44 +99,35 @@ paths:
 
 ## 4. このリポジトリでの配り方
 
-`home/claude-code/` が user スコープの配布元です。
+`home/.claude/` が user スコープの配布元です。`home/` 以下は `./install.sh link` が
+`~/` の同じ相対パスへ**ファイル単位で** symlink するので、置き場所がそのまま配布先になります。
 
 ```
-home/claude-code/
-├── default.nix        # programs.claude-code の設定
-├── CLAUDE.md          # → ~/.claude/CLAUDE.md
+home/.claude/
+├── CLAUDE.md             # → ~/.claude/CLAUDE.md
 └── rules/
     ├── git-worktree.md   # → ~/.claude/rules/git-worktree.md
-    ├── git-workflow.md
-    └── nix.md            # paths: **/*.nix
+    ├── git-workflow.md   # → ~/.claude/rules/git-workflow.md
+    └── nix.md            # paths: **/*.nix (Nix を使う他のリポジトリ向け)
 ```
 
-`default.nix` の要点はこれだけです。
+ディレクトリごとではなくファイル単位で張るのは、`~/.claude/` には Claude Code 自身が書く
+`settings.json` / `projects/` などが同居するためです。ディレクトリを丸ごと
+リポジトリに向けると、それらがリポジトリに混ざります。`rules/` もファイル単位なので、
+`~/.claude/rules/` は実ディレクトリのままで、手でファイルを足すこともできます (8 章)。
 
-```nix
-programs.claude-code = {
-  enable = true;
-  package = pkgs.claude-code;   # nix-claude-code オーバーレイの公式バイナリ
+Claude Code 本体は mise が入れます (`home/.config/mise/config.toml` の `claude`)。
+自己更新は `DISABLE_AUTOUPDATER=1` (`home/.config/fish/conf.d/00-dotfiles.fish`) で止めていて、
+更新は `mise upgrade claude` → `./install.sh tools` (abbr `mu`) です。勝手に入れ替わると `mise ls` の表示と実体がずれるためです。
 
-  context = ./CLAUDE.md;        # → <configDir>/CLAUDE.md
-  rulesDir = ./rules;           # → <configDir>/rules/
-};
-```
-
-`configDir` の既定は `~/.claude` です。`rules = { <名前> = <内容>; }` という
-書き方もありますが、**`rulesDir` にしておけば Markdown を置くだけで増やせる**ので
-そちらを選んでいます。
-
-`home/cli/` ではなくトップレベルの `home/claude-code/` に置いているのは、
-シェル統合を持つ CLI ではなく「Markdown の設定ツリーを配るモジュール」だからです
-(`home/editors/` と同じ扱い)。
+同じ `home/.claude/` の中身は、`scripts/codex-agents.sh` が連結して Codex CLI 用の
+`~/.codex/AGENTS.md` にもしています (→ [codex.md 4 章](../codex/codex.md#4-このリポジトリでの配り方))。
 
 リポジトリ側 (project スコープ) はふつうに git で管理しています。
 
 ```
 CLAUDE.md                    # dotfiles-nix 固有の方針
 .claude/rules/
-├── nix-modules.md           # paths: flake.nix, hosts/**, home/**
 └── docs.md                  # paths: README.md, docs/**, docker/**, plans/**
 ```
 
@@ -145,22 +139,23 @@ CLAUDE.md                    # dotfiles-nix 固有の方針
 
 ```bash
 # 1. dotfiles-nix で編集 (worktree を切ってから)
-$EDITOR home/claude-code/rules/<topic>.md
+$EDITOR home/.claude/rules/<topic>.md
 
-# 2. flake は git 管理下のファイルしか見ない
-git add home/claude-code/rules/<topic>.md
+# 2. commit → PR → merge で本体のチェックアウトに入れる
+#    (~/.claude/ の symlink は本体のチェックアウトを指しているので、worktree の編集はまだ見えない)
 
-# 3. 評価チェック
-nix flake check --no-build
-
-# 4. 適用 (人間が実行する)
-home-manager switch --flake .#zenimoto@ubuntu   # abbr: hms
+# 3. 新しいファイルを足したときだけ、本体のチェックアウトで symlink を張る
+./install.sh link        # abbr: dfi でもよい
 ```
+
+既存のファイルを直しただけなら 3. は要りません。本体のチェックアウトに入った時点で
+`~/.claude/` から見える内容が変わります (symlink なので)。
+Codex 用の `~/.codex/AGENTS.md` は生成物なので、こちらは `./install.sh post` で作り直します。
 
 ### リポジトリ固有のルールを足す
 
 そのリポジトリの `CLAUDE.md` か `.claude/rules/<topic>.md` を編集してコミットするだけです。
-Nix も switch も要りません。
+`install.sh` も要りません。
 
 ### 反映を確認する
 
@@ -168,24 +163,27 @@ Nix も switch も要りません。
 | --- | --- |
 | どのファイルが実際に読み込まれたか | セッション内で `/context` の **Memory files** |
 | 指示ファイルの一覧・編集 | セッション内で `/memory` |
-| 配られた実体 | `ls -l ~/.claude/CLAUDE.md ~/.claude/rules/` (Nix store への symlink) |
+| 配られた実体 | `ls -l ~/.claude/CLAUDE.md ~/.claude/rules/` (本体のチェックアウトの `home/.claude/` への symlink) |
 
 ---
 
-## 6. Nix で管理しないもの
+## 6. リポジトリで管理しないもの
 
 | 対象 | 理由 |
 | --- | --- |
-| `~/.claude/settings.json` | Claude Code 自身が `/config`・ログイン・`/memory` のトグルで書き換える。Nix で配ると読み取り専用の symlink になり、書き込みが失敗する |
+| `~/.claude/settings.json` | Claude Code 自身が `/config`・ログイン・`/memory` のトグルで書き換える。リポジトリに置くと、そのたびにマシンごとの差分が出る |
 | `~/.claude/projects/<project>/memory/` (auto memory) | Claude がセッション中に書くファイル群。マシンローカルで良い |
 | `~/.claude.json` | 認証情報とセッション状態 |
 
-これは `~/.config/nvim` を Nix 管理外にしているのと同じ判断です
-(→ [README のエディタの節](../../README.md#エディタ-neovim--lazyvim))。
-**「ツール自身が書き込むファイルは Nix で配らない」**を原則にしています。
+これは `~/.config/nvim` をリポジトリ管理外にしているのと同じ判断です
+(→ [lazyvim.md 1 章](../editor/lazyvim.md#1-責務の分担))。
+**「ツール自身が書き込むファイルはリポジトリで配らない」**を原則にしています。
 
-固定したい設定項目が出てきたら `programs.claude-code.settings` に書けますが、
-その項目は CLI 側から変更できなくなります。
+Nix 版では「配ると読み取り専用の symlink になり書き込みが失敗する」のが理由でしたが、
+今の symlink 先は書き込めるリポジトリなので、失敗はしない代わりにリポジトリが書き換わります。
+固定したい設定項目が出てきたら `home/.claude/settings.json` として置くこともできますが、
+CLI 側から変更するたびに `git status` に差分が出ることになります (未確認: Claude Code が
+symlink 越しに書き込むか、実ファイルで置き換えるか)。
 
 ---
 
@@ -209,14 +207,20 @@ Nix も switch も要りません。
 
 ## 8. ハマりどころ
 
-- **`~/.claude/CLAUDE.md` は Nix store への symlink なので直接編集できない。**
-  セッション中に `#` で覚えさせようとしても書き込めません。共通ルールは
-  dotfiles-nix 側を直して `home-manager switch`。その場の学習は auto memory に任せます。
-- **`~/.claude/rules/` は「ディレクトリごと」symlink される。** 中に手でファイルを置くことは
-  できません (確認済み)。その場限りのルールはリポジトリ側の `.claude/rules/` に書きます。
-- **`home/claude-code/rules/` に Markdown を足しただけでは配られない。**
-  flake は git 管理下のファイルしか見ないので `git add` が要ります
-  (→ [git-worktree.md 9 章](../git/git-worktree.md#9-この構成-nix--flake--direnv-での注意))。
+- **`~/.claude/CLAUDE.md` を編集するとリポジトリが書き換わる。**
+  本体のチェックアウトの `home/.claude/CLAUDE.md` への symlink なので、`/memory` や
+  エディタで直すと本体の `git status` に差分が出ます (Nix 版では読み取り専用で編集できなかった)。
+  `main` に直接コミットしない運用なので、気づいたら worktree に移してから PR にします。
+  その場の学習は auto memory に任せる方が無難です。
+- **`~/.claude/rules/` は実ディレクトリで、中身だけが symlink。** そのマシン限りのルールを
+  手でファイルとして置けます (リポジトリには入らない)。Nix 版では
+  ディレクトリごと Nix store への symlink で、手で置けませんでした。
+- **`home/.claude/rules/` に Markdown を足しただけでは配られない。**
+  symlink はファイル単位なので、本体のチェックアウトで `./install.sh link` が要ります。
+  逆に `home/` から消したファイルの symlink は、次の `link` が掃除します。
+- **Nix 版から移行するとき `~/.claude/rules が symlink になっている` で止まる。**
+  Home Manager がディレクトリごと Nix store に張っていた名残です。
+  先に `home-manager uninstall` を実行します。
 - **`paths:` の無い rules は常時読み込まれる。** 「分ければ軽くなる」わけではありません。
 - **worktree では `.claude/settings.local.json` が付いてこない** (gitignore 済みのため)。
   `.claude/rules/` は git 管理下なので付いてきます。
@@ -230,7 +234,6 @@ Nix も switch も要りません。
 ## 関連ドキュメント
 
 - [git-worktree.md](../git/git-worktree.md) — 並列エージェント運用と worktree のライフサイクル
-- [nix-concepts.md](../nix/nix-concepts.md) — Home Manager が設定を配る仕組み
+- [codex.md](../codex/codex.md) — 同じ指示を Codex CLI にも読ませる仕組み
 - [ref-tips.md](./ref-tips.md) — 他 dotfiles の Claude Code 周りの採用候補
-- 一次情報: <https://code.claude.com/docs/en/memory> /
-  home-manager の `programs.claude-code` オプション
+- 一次情報: <https://code.claude.com/docs/en/memory>

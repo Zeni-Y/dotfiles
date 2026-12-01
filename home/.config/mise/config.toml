@@ -1,0 +1,71 @@
+# ─────────────────────────────────────────────────────────────
+# L1: root 無しで入れる CLI ツール (~/.config/mise/config.toml)
+#
+# mise はビルド済みバイナリ (aqua レジストリ / GitHub Releases) を
+# ~/.local/share/mise に入れる。root も /nix も要らないので、共有サーバーでも
+# Docker でも同じ一覧が使える。
+#
+# **mise は「入れるとき」だけ使う。** install.sh tools が `mise install` の後、
+# 各ツールの実体を ~/.local/bin に symlink する。shims も `mise activate` も使わない。
+# どちらも実行のたび / プロンプトのたびに mise 本体 (180MB 級) を起動するため
+# (実測は plans/nixless-mise-symlink-redesign.md の追記)。
+#
+# バージョンは基本 latest。更新は `mu` (= mise upgrade + install.sh tools)、確認は `mise outdated`。
+# 特定のツールだけ固定したくなったら、その行にバージョンを書く。
+#
+# 名前だけの行は mise のレジストリ名。レジストリに無いものは
+# "aqua:<owner>/<repo>" / "github:<owner>/<repo>" / "npm:<pkg>" で直接指定する。
+#
+# root が要るもの (コンパイラ・socat・LibreOffice など) はここではなく
+# packages/ に置く。
+# ─────────────────────────────────────────────────────────────
+
+[tools]
+# ─── シェル ───
+# fish 4 系は Rust 製で、関数や補完を本体に埋め込んだ静的バイナリが配られている。
+# 対話 bash / zsh からこれに exec する (~/.config/dotfiles/bashrc)。
+"aqua:fish-shell/fish-shell" = "latest"
+
+# ─── 検索・テキスト ───
+ripgrep = "latest"
+fd = "latest"
+jq = "latest"
+yq = "latest"
+bat = "latest"
+eza = "latest"
+fzf = "latest"
+zoxide = "latest"
+pandoc = "latest"     # hiraku が markdown を HTML にするのに使う
+
+# ─── Git ───
+"aqua:cli/cli" = "latest"   # gh
+lazygit = "latest"
+ghq = "latest"
+"github:d-kuro/gwq" = "latest"
+
+# ─── 環境・秘密情報 ───
+direnv = "latest"
+1password = "latest"  # op
+
+# ─── エディタ ───
+neovim = "latest"
+node = "lts"          # mason 経由で入る LSP・フォーマッタの多くが node を要求する
+tree-sitter = "latest"
+"npm:bash-language-server" = "latest"
+"npm:pyright" = "latest"
+
+# ─── ターミナル・エージェント ───
+herdr = "latest"
+claude = "latest"     # 自己更新は DISABLE_AUTOUPDATER で止めている。更新は mu
+codex = "latest"
+
+# ─── シェルスクリプト品質・テスト ───
+shellcheck = "latest"
+shfmt = "latest"
+bats = "latest"
+
+# ─── その他 ───
+uv = "latest"         # Python 本体は `uv python install` で入れる
+btop = "latest"
+yazi = "latest"
+"aqua:tealdeer-rs/tealdeer" = "latest"   # tldr

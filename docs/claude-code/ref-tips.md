@@ -12,7 +12,7 @@
 - **メリット**: 大きな変更を意味単位で履歴化
 - **デメリット**: 自動分割の判断が常に最適とは限らない
 - **使い方**: `/commit` (Claude Code 内)
-- **実装メモ**: `home/claude.nix` 新設で `~/.config/claude/skills/` に配置
+- **実装メモ**: `home/.claude/skills/<name>/` に置く (`./install.sh link` が `~/.claude/skills/` にファイル単位で symlink)
 
 ### - [ ] Skill: `create-pr`
 
@@ -128,7 +128,7 @@
 - **参照**: `ref/ryoppippi-dotfiles/claude/CLAUDE.md`
 - **メリット**: 全プロジェクトで統一されたコード品質
 - **デメリット**: 個別プロジェクト規約と衝突する可能性
-- **実装メモ**: `~/.config/claude/CLAUDE.md` を home-manager で配布
+- **実装メモ**: `home/.claude/CLAUDE.md` に書く (`~/.claude/CLAUDE.md` へ symlink で配布済み)
 
 ### - [ ] `claude/rules/` をトピック別に分割
 

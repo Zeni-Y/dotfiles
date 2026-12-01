@@ -1,0 +1,12 @@
+# L0 office: エージェントが作った pptx / docx の見た目をサーバー上で確かめる
+#   soffice --headless --convert-to pdf slides.pptx
+#   pdftoppm -png -r 80 slides.pdf page
+# 日本語フォントが無いと和文がすべて豆腐 (□) になる。
+# Windows のフォント名の置き換えは ~/.config/fontconfig/conf.d/60-office-jp-substitutes.conf。
+
+libreoffice-impress
+libreoffice-writer
+libreoffice-calc
+poppler-utils                 # pdftoppm
+fonts-noto-cjk                # 和文の既定のフォールバック
+fonts-morisawa-bizud-gothic   # BIZ UDPGothic。メイリオ / 游ゴシックの置き換え先

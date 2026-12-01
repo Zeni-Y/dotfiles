@@ -1,8 +1,9 @@
 # herdr — 使い方とライフサイクル
 
 ターミナルマルチプレクサとして [herdr](https://herdr.dev/) を使っています
-(以前の tmux / zellij の置き換え)。設定は `home/herdr.nix` に書き、
-Home Manager が `~/.config/herdr/config.toml` を生成します。
+(以前の tmux / zellij の置き換え)。本体は mise が入れ (`home/.config/mise/config.toml`)、
+設定は `home/.config/herdr/config.toml` に書きます。`./install.sh link` がこれを
+`~/.config/herdr/config.toml` に symlink するので、リポジトリを編集すればそのまま herdr が読むファイルになります。
 
 > このドキュメントは herdr **0.7.5** 時点の挙動をもとに書いています。
 > `herdr --default-config` / `herdr <subcommand> --help` が一次情報です。
@@ -83,7 +84,7 @@ herdr                    # サーバが無ければ起動し、クライアン�
 | リモートのサーバに SSH 越しに繋ぐ | `herdr --remote <ssh-target>` |
 | サーバを使わず単体で動かす (退避用) | `herdr --no-session` |
 
-`hd` は `home/herdr.nix` で定義している fish の abbreviation で、
+`hd` は `home/.config/fish/conf.d/abbr.fish` で定義している fish の abbreviation で、
 Space か Enter で `herdr` に展開されます。`hd session list` のように
 続けて打てるのは alias と同じですが、履歴には展開後の `herdr ...` が残ります
 ([fish-abbr.md](../shell/fish-abbr.md) 2 章)。対話シェル専用なので
@@ -115,8 +116,8 @@ prefix の選定理由とトレードオフは [9 章](#9-ハマりどころ) �
 | タブ名を変更 | `prefix+Shift+t` |
 | タブを閉じる | `prefix+Shift+x` |
 
-> 新規タブ作成時の名前入力が煩わしければ、`home/herdr.nix` に
-> `ui.prompt_new_tab_name = false;` を足すと即座に自動生成名で作られます。
+> 新規タブ作成時の名前入力が煩わしければ、`home/.config/herdr/config.toml` の `[ui]` に
+> `prompt_new_tab_name = false` を足すと即座に自動生成名で作られます。
 
 ### workspace (プロジェクト単位)
 
@@ -188,7 +189,7 @@ Swap with focused pane など) が出ます。
 | マウスで選択してコピー | ドラッグ (copy mode に入らずコピーされる。`ui.copy_on_select = true`) |
 
 `prefix+e` は `$EDITOR` を使うので、この構成では nvim が開きます
-(`home/editors/neovim.nix` が `EDITOR=nvim` を設定)。
+(`home/.config/fish/conf.d/00-dotfiles.fish` が `EDITOR=nvim` を設定)。
 
 **copy mode (`prefix+[`) のキー:**
 
@@ -236,17 +237,18 @@ herdr pane current                               # 現在のペインの情報 (
 
 ## 6. このリポジトリの設定
 
-`home/herdr.nix` の `programs.herdr.settings` がそのまま TOML になります。
+`home/.config/herdr/config.toml` を直接書いています (Nix 版では `home/herdr.nix` から生成していた)。
 
 | 設定 | 値 | 意図 |
 | --- | --- | --- |
-| `onboarding` | `false` | 設定は Nix で持つのでウィザードを通さない |
-| `terminal.default_shell` | `${pkgs.fish}/bin/fish` | PATH 上の apt 版 fish ではなく Nix 管理の fish を使う ([理由](../shell/fish-nix-path.md#3-fish-が-vendor_confd-を読む経路)) |
+| `onboarding` | `false` | 設定はこのファイルで持つのでウィザードを通さない |
+| `terminal.default_shell` | `"fish"` | PATH 引き。`~/.local/bin` (mise の fish への symlink がある) が PATH の先頭にあるので mise の fish が選ばれる。共有サーバで mise の fish が入らなかった場合はシステムの fish に落ちる |
 | `terminal.new_cwd` | `"follow"` | 新規ペイン / タブが元の cwd を引き継ぐ |
 | `keys.prefix` | `"ctrl+q"` | 既定の `ctrl+b` (fish の backward-char) とも `ctrl+t` (fzf) とも衝突しないキー |
 | `theme.name` | `"catppuccin"` | WezTerm (Catppuccin Mocha) と揃える |
 | `session.resume_agents_on_restore` | `true` | サーバ再起動後にエージェントのセッションを再開 |
 | `ui.sidebar.agents.rows_by_agent.claude` | `[["state_icon","workspace","tab"], ["terminal_title_stripped"]]` | サイドバーの 2 行目に Claude の会話名を出す (下記) |
+| `experimental.kitty_graphics` | `true` | ペイン内で Kitty graphics protocol の画像を描く。外側の WezTerm 側にも `enable_kitty_graphics = true` (`home/.config/wezterm/wezterm.lua`) が要る |
 
 ペイン移動や分割のキーは herdr 既定がすでに prefix-first の vi 風なので上書きしていません。
 
@@ -289,26 +291,27 @@ herdr config check              # 今の config.toml を検証 (不明キーを�
 ## 7. 設定変更のライフサイクル
 
 ```
-home/herdr.nix を編集
+home/.config/herdr/config.toml を編集
+  │   (~/.config/herdr/config.toml はこのファイルへの symlink なので、保存した時点で herdr から見える)
   │
-  ├─ home-manager switch --flake .#zenimoto@ubuntu
-  │     ├─ ~/.config/herdr/config.toml を Nix store への symlink として張り替え
-  │     └─ onChange フックが `herdr server reload-config` を実行
-  │           (Home Manager の herdr モジュールが自動でやる)
-  │
-  ├─ 反映されたか確認: herdr config check
-  └─ 手動で再読み込みしたいとき: prefix+Shift+r もしくは
+  ├─ 不明キーが無いか確認: herdr config check (abbr: hdc)
+  └─ 動いているサーバに読ませる: prefix+Shift+r もしくは
      herdr server reload-config
 ```
+
+Nix 版では `home-manager switch` の onChange フックが `herdr server reload-config` を
+自動で呼んでいましたが、今は switch が無いので**再読み込みは手で行います**。
 
 キーバインドやテーマなど大半は reload で反映されます。
 `ui.sidebar_start_collapsed` のように **次回起動時に効く**ものもあるので、
 効かないときは一度デタッチしてサーバを再起動 (`herdr server stop` → `herdr`) します。
 
-`~/.config/herdr/config.toml` は Nix store への symlink (読み取り専用) なので、
-**GUI の設定画面 (`prefix+s`) から変更しても書き戻せません**。
-設定変更は必ず `home/herdr.nix` 側で行ってください
-(この考え方の一般論は [nix-concepts.md の 7 章](../nix/nix-concepts.md#7-外部ツールによる変更を-nix-に取り込む))。
+GUI の設定画面 (`prefix+s`) から変更した場合の挙動は**未確認**です。
+`~/.config/herdr/config.toml` は書き込めるリポジトリ内のファイルへの symlink なので、
+herdr がその場で書き換えればリポジトリの `home/.config/herdr/config.toml` に差分が出ます
+(コメントが消える可能性もある)。symlink を実ファイルで置き換える書き方をすると、
+リポジトリとの繋がりが切れて `./install.sh check` に `張られていない` と出ます。
+どちらにしても、設定変更は `home/.config/herdr/config.toml` を直接編集するのが確実です。
 
 ---
 
@@ -348,22 +351,24 @@ herdr integration status          # 各エージェントのインストール�
 herdr integration install claude  # ~/.claude/hooks/herdr-agent-state.sh を置く
 ```
 
-ただし **置き先 (`~/.claude/hooks/` など) は Home Manager の管理外**なので、
-マシンを作り直すと消えます。恒久的に使うなら `home/` 配下で
-`home.file` として宣言し直すのが筋です。
+ただし **置き先 (`~/.claude/hooks/` など) はリポジトリの管理外**なので、
+マシンを作り直すと消えます。恒久的に使うなら、置かれたファイルを
+`home/.claude/hooks/herdr-agent-state.sh` としてリポジトリに移し、`./install.sh link` で
+symlink させるのが筋です (hook の登録先の `~/.claude/settings.json` は Claude Code 自身が
+書き換えるので管理外のまま。未確認)。
 
 ---
 
 ## 9. ハマりどころ
 
-- **`herdr update` は使わない**。herdr の実体は Nix store 上の読み取り専用バイナリ
-  (`~/.nix-profile/bin/herdr` → `/nix/store/...`) なので自己更新できません。
-  バージョンは flake.lock で固定されており、上げるときは:
+- **`herdr update` は使わない**。herdr の実体は mise が入れたバイナリ
+  (`~/.local/share/mise/installs/herdr/<版>/`) で、版は mise が管理しています。
+  自己更新で中身を差し替えると `mise ls` の表示と実体がずれます
+  (Claude Code の自己更新を `DISABLE_AUTOUPDATER` で止めているのと同じ理由)。上げるときは:
   ```bash
-  nix flake update            # nixpkgs を更新
-  home-manager switch --flake .#zenimoto@ubuntu
+  mise upgrade herdr && ./install.sh tools   # abbr の mu は全ツールで同じことをする
   ```
-  同じ理由で `herdr channel set preview` も意味がありません。
+  `herdr channel set preview` も同じ理由で使いません (mise 経由で preview を入れられるかは未確認)。
 - **タブバーの位置は設定できない** (0.7.5 では常に上)。tmux の
   `status-position top` に相当する `ui.tab_bar_position` というキーは存在せず、
   書いてもサーバは無視して `herdr config check` が
@@ -380,7 +385,7 @@ herdr integration install claude  # ~/.claude/hooks/herdr-agent-state.sh を置�
   [docs/configuration](https://herdr.dev/docs/configuration/) / CLI ヘルプで確認。
   `herdr pane split --env` で新規ペイン 1 個に手動で渡せるだけで、
   サーバ側の環境を後から書き換える API もありません)。
-  このリポジトリでは `home/herdr.nix` の fish 設定で対策済みです:
+  このリポジトリでは `home/.config/fish/config.fish` の「SSH agent」節で対策済みです:
   herdr の外のシェルが生きているソケットを固定パス `~/.ssh/ssh_auth_sock` に
   symlink し、herdr 内のペインは常にその固定パスを見ます。
   SSH を張り直せば、既存ペインも (fish が symlink 経由で届くので)
@@ -389,7 +394,8 @@ herdr integration install claude  # ~/.claude/hooks/herdr-agent-state.sh を置�
   を打つか開き直してください。
 - **herdr のペインの中から `herdr` を起動できない**。`experimental.allow_nested`
   が既定で `false` のため。ネストしたいときだけ明示的に有効化します。
-- **設定画面 (`prefix+s`) の変更は保存できない** (上記 7 章)。
+- **設定画面 (`prefix+s`) の変更がリポジトリとどう噛み合うかは未確認** (上記 7 章)。
+  設定は `home/.config/herdr/config.toml` を直接編集する。
 - **フルスクリーン TUI のペインは copy mode で遡れない**。代替スクリーン
   (alternate screen) を使うアプリはスクロールバックを持たないので、`prefix+[` に
   入っても今表示されている 1 画面ぶんしか動けません。**Claude Code は
@@ -407,12 +413,11 @@ herdr integration install claude  # ~/.claude/hooks/herdr-agent-state.sh を置�
   キーの一次情報は英語版か `prefix+?` を見てください。
 - **バージョンチェックのために herdr.dev へ通信する** (`update.version_check` /
   `update.manifest_check` が既定 `true`)。オフライン環境や外部通信を切りたい場合は
-  `home/herdr.nix` に次を足します。
-  ```nix
-  update = {
-    version_check = false;
-    manifest_check = false;
-  };
+  `home/.config/herdr/config.toml` に次を足します。
+  ```toml
+  [update]
+  version_check = false
+  manifest_check = false
   ```
 - **prefix はペインの中のアプリより先に herdr が食う**。つまり prefix に選んだキーは
   シェルやエディタで使えなくなります。この構成でのキーごとの衝突状況は次のとおりです。
@@ -435,10 +440,10 @@ herdr integration install claude  # ~/.claude/hooks/herdr-agent-state.sh を置�
 
   `Ctrl-r` (履歴)、`Ctrl-alt-f` / `Ctrl-alt-l` / `Ctrl-alt-s` (fzf.fish)、
   `Ctrl-t` (fzf のファイル挿入) はすべてそのまま使えます。
-  なお **WezTerm 側の leader が `Ctrl-w`** (`home/wezterm.nix`) である点は別の話として
+  なお **WezTerm 側の leader が `Ctrl-w`** (`home/.config/wezterm/wezterm.lua`) である点は別の話として
   残っています。leader に割り当てたキーバインドが 1 つも無くても WezTerm は
   `Ctrl-w` を leader 起動として消費するため、ペインの中の Neovim で
   ウィンドウ操作の `<C-w>` が効きません (LazyVim は `<C-h/j/k/l>` を用意しているので
-  移動は困りません)。気になるなら `home/wezterm.nix` の `config.leader` を変えてください。
+  移動は困りません)。気になるなら `home/.config/wezterm/wezterm.lua` の `config.leader` を変えてください。
 - **ログの場所**: `~/.config/herdr/herdr.log` (加えて `herdr-client.log` /
   `herdr-server.log`)。挙動がおかしいときはここを見ます。

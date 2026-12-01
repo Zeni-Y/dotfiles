@@ -21,7 +21,7 @@
 6. [作り方 4 つ — git / gwq / herdr / Claude Code](#6-作り方-4-つ--git--gwq--herdr--claude-code)
 7. [集約派で揃える — gwq と herdr を合わせる](#7-集約派で揃える--gwq-と-herdr-を合わせる)
 8. [並列エージェント運用のレシピ](#8-並列エージェント運用のレシピ)
-9. [この構成 (Nix / flake / direnv) での注意](#9-この構成-nix--flake--direnv-での注意)
+9. [この構成 (install.sh / symlink / direnv) での注意](#9-この構成-installsh--symlink--direnv-での注意)
 10. [ハマりどころ](#10-ハマりどころ)
 
 ---
@@ -202,7 +202,7 @@ worktree で最初に決めるのは「**どこに置くか**」です。
 
 ### 前提: ghq は worktree も「リポジトリ」として数える
 
-`GHQ_ROOT` は `$HOME/ghq` (`home/cli/ghq.nix`)。
+`GHQ_ROOT` は `$HOME/ghq` (`home/.config/fish/conf.d/00-dotfiles.fish`)。
 そして `ghq list` は**リポジトリを `.git` の有無で判定する**ため、
 `.git` が**ファイル**である linked worktree も**リポジトリとして列挙します**。
 
@@ -281,18 +281,15 @@ Claude Code の既定 (`<repo>/.claude/worktrees/`) はどちらもこちら側�
 
 ### 隔離派を選ぶなら: グローバル gitignore に足しておく
 
-`home/git.nix` の `programs.git.ignores` は全リポジトリに効く除外リストです
+`home/.config/git/ignore` (→ `~/.config/git/ignore`) は全リポジトリに効く除外リストです
 (すでに `.claude/settings.local.json` が入っています)。
 `claude --worktree` を使うなら、リポジトリごとの `.gitignore` を毎回いじらずに済むよう
-ここに足しておくのが楽です。
+ここに足しておくのが楽です。symlink なので、保存した時点で全リポジトリに効きます。
 
-```nix
-ignores = [
-  # ...
-  # Claude Code
-  ".claude/settings.local.json"
-  ".claude/worktrees/"        # ← 追加候補
-];
+```gitignore
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees/          # ← 追加候補
 ```
 
 > 注意: これは**自分の環境だけ**の除外です。チームで共有するリポジトリでは
@@ -317,13 +314,8 @@ ignores = [
 ### 6-1. gwq — worktree を ghq っぽく管理する
 
 「ghq が clone を管理するように、gwq は worktree を管理する」という位置づけの
-CLI です。**nixpkgs に入っています** (`gwq` 0.1.1)。
-
-```
-$ nix search nixpkgs gwq
-* legacyPackages.x86_64-linux.gwq (0.1.1)
-  Git worktree manager with fuzzy finder interface
-```
+CLI です。このリポジトリでは mise の GitHub Releases バックエンドで入れています
+(`home/.config/mise/config.toml` の `"github:d-kuro/gwq"`)。
 
 ```
 Available Commands:
@@ -334,25 +326,23 @@ Available Commands:
   tmux     Manage tmux sessions       config  Configuration management
 ```
 
-このリポジトリでは **`home/cli/gwq.nix` で導入済み**です
-(パッケージ・`~/.config/gwq/config.toml`・fish のシェル統合をそこで持っています)。
+設定は `home/.config/gwq/config.toml` (→ `~/.config/gwq/config.toml`)、fish のシェル統合は
+`./install.sh post` が生成します。
 設定の実測値は [7 章](#7-集約派で揃える--gwq-と-herdr-を合わせる)。
 
 > `gwq tmux` は長時間処理用の tmux セッション管理ですが、この構成の
 > マルチプレクサは herdr なので使いません ([herdr.md](../terminal/herdr.md))。
 
-> **`buildGoModule` で自前パッケージ化する記事を見かけたら**: それは gwq が
-> まだ nixpkgs に入っていなかった頃 (v0.0.5) の話です。現在は `pkgs.gwq` で足り、
-> bash / fish / zsh の補完も `share/` に同梱されています
-> (`fish -c 'complete -C "gwq "'` で確認済み)。自前 derivation を持つと
-> `vendorHash` の更新を自分で追う羽目になるので、素直に nixpkgs を使います。
+> Nix 版では nixpkgs の `gwq` (0.1.1) を使っていました。mise で入る版と、
+> この資料の実測 (0.1.1) との差は未確認です。補完は 7-3 の統合スクリプトに含まれるので、
+> 配布物に補完ファイルが同梱されているかどうかには依存しません。
 
 ### 6-2. herdr から
 
 キーバインドは `prefix+Shift+g` (= `keys.new_worktree`)。
 worktree を切って、それ専用の workspace として開きます。
 `open_worktree` / `remove_worktree` は既定でキー未割り当てなので、
-使うなら `home/herdr.nix` の `keys` に足します。
+使うなら `home/.config/herdr/config.toml` の `[keys]` に足します。
 
 CLI からも同じことができます (`--json` を付けると機械処理しやすい)。
 
@@ -448,18 +438,14 @@ ghq migrate github.com/<owner>/<repo>
 > `.claude/settings.local.json` がそれに当たるため、取り直しではなく
 > `mv` (= `ghq migrate` 相当) で移行しました。
 
-移行に伴って次も更新済みです。同じことをするなら追随が要ります。
+Nix 版ではリポジトリのパスが fish の abbr (`flakeDir`) に埋め込まれていたので、移行のたびに
+追随が要りました。今は `dfi` / `dfc` が `$DOTFILES_DIR` (`./install.sh env` が `install.sh` の
+置き場所から書き出す) に展開されるので、**リポジトリを動かしたら本体で
+`./install.sh link env` を流し直すだけ**です (symlink の先も `DOTFILES_DIR` も新しい場所に張り替わる)。
+資料中のパス (`docs/terminal/herdr.md` の CLI の例など) は手で直します。
 
-| 場所 | 内容 |
-| --- | --- |
-| `home/shell/fish.nix` の `flakeDir` | `hmn` / `hmg` / `nfc` / `nfu` の展開先。**ここが唯一の実コード参照** |
-| `docs/shell/fish-abbr.md` | abbreviation 一覧に載っているパス |
-| `docs/terminal/herdr.md` | CLI の例に出てくるパス |
-
-`docs/setup/wsl2.md` の手順も新レイアウトに揃えてあります。
-
-ghq の root は git-config でも指定できます (現状は `home/cli/ghq.nix` の
-`home.sessionVariables.GHQ_ROOT`)。どちらか一方で十分です。
+ghq の root は git-config でも指定できます (現状は `home/.config/fish/conf.d/00-dotfiles.fish` と
+`home/.config/dotfiles/bashrc` の `GHQ_ROOT`)。どちらか一方で十分です。
 
 ### 7-2. gwq の設定
 
@@ -497,21 +483,22 @@ auto_cd_on_add = true
 gwq add -b feature/deep/y  →  ~/ghq/github.com/shunk031/app=feature-deep-y
 ```
 
-この構成では `home/cli/gwq.nix` がこれを持っています
-(`home/cli/default.nix` の `imports` に登録済み)。
+この構成では `home/.config/gwq/config.toml` がこれを持っていて、`./install.sh link` が
+`~/.config/gwq/config.toml` に symlink します。
 
 > **確認した罠**: gwq 0.1.1 は **`XDG_CONFIG_HOME` を見ません**。
 > `$HOME/.config/gwq/config.toml` を直接読みます。
-> `XDG_CONFIG_HOME` を既定から動かしていなければ `xdg.configFile` の出力先と
-> 一致するので問題ありませんが、動かしている環境では設定が黙って無視されます。
+> `XDG_CONFIG_HOME` を動かしている環境で `$XDG_CONFIG_HOME/gwq/` に置くと、設定が黙って無視されます。
+> この構成は `$HOME/.config/gwq/config.toml` に直接 symlink を張るので影響を受けません。
 > 反映されているかは `gwq config list` で確認してください。
 
 > **もう一つの罠**: gwq は `--help` 以外のほぼ全サブコマンド (`version` でさえ)
-> の初回実行時に `config.toml` を既定値で自動生成します。Nix で配る前に一度でも
-> gwq を実行していると、その実ファイルが残って
-> `Existing file ... would be clobbered` で **switch 全体が失敗します**。
-> `home/cli/gwq.nix` では `force = true` で恒久的に潰してあります
-> (経緯は [nix-concepts.md 7-7 章](../nix/nix-concepts.md#7-7-例外-まだ-nix-管理下に無い実ファイルは上書きされず-switch-が止まる))。
+> の初回実行時に `config.toml` を既定値で自動生成します。`./install.sh link` より前に一度でも
+> gwq を実行していると、その実ファイルが残ります。`link` は実ファイルを
+> `~/.config/gwq/config.toml.pre-dotfiles` に退避してから symlink を張るので止まりはしません
+> (中身は既定値なので消してよい)。Nix 版ではここで
+> `Existing file ... would be clobbered` になり、`force = true` で潰していました
+> (経緯は [docs/archive/nix/nix-concepts.md 7-7 章](../archive/nix/nix-concepts.md#7-7-例外-まだ-nix-管理下に無い実ファイルは上書きされず-switch-が止まる))。
 
 ### 7-3. 移動を作る — シェル統合と `dev`
 
@@ -538,28 +525,26 @@ $ gwq cd                   # 引数なしならファインダ (プレビュー�
 ここが素の git との一番の差です。`git worktree add` は作るだけで、
 どこに出来たかは自分で覚える必要がありました (4 章)。
 
-統合スクリプトは**ビルド時に生成**して store から読んでいます。
+統合スクリプトは **`./install.sh post` が一度だけ生成**して、`config.fish` が読んでいます。
 
-```nix
-# home/cli/gwq.nix (抜粋)
-fishIntegration = pkgs.runCommand "gwq-fish-integration.fish" { } ''
-  export HOME="$PWD"
-  install -Dm644 ${configFile} "$HOME/.config/gwq/config.toml"
-  ${pkgs.gwq}/bin/gwq completion fish > "$out"
-'';
+```bash
+# install.sh の post_gwq (抜粋)
+gwq completion fish > ~/.local/share/dotfiles/gwq.fish
 ```
 
-`export HOME="$PWD"` して config を置いているのがミソです。統合部分が出るかどうかは
-gwq が**実行時に読んだ `config.toml`** で決まるため、配布するのと同じ設定を
-食わせないと補完だけが出力されます。nixpkgs が同梱している補完
-(`share/fish/vendor_completions.d/gwq.fish`) は既定値でビルドされているので、
-統合部分を含みません。
+```fish
+# home/.config/fish/config.fish (抜粋)
+test -r $HOME/.local/share/dotfiles/gwq.fish; and source $HOME/.local/share/dotfiles/gwq.fish
+```
+
+統合部分が出るかどうかは gwq が**実行時に読んだ `config.toml`** で決まるため、
+`link` で `~/.config/gwq/config.toml` を張った**後に**生成する必要があります
+(`install.sh` は link → … → post の順なので満たしている)。
+`gwq/config.toml` の `[cd]` を変えたときは `./install.sh post` で作り直します。
 
 > シェル起動時に `gwq completion fish | source` と書く手もありますが、
 > それだと対話シェルを開くたびに gwq を起動します (実測 ≒ 20ms)。
-> store のパスを `source` するだけなら実行時コストはゼロです。
-> なお補完定義は vendor 側と二重登録になりますが、fish は同一候補を
-> まとめるので実害はありません (`complete -C 'gwq '` で確認済み)。
+> 生成済みのファイルを `source` するだけなら gwq は起動しません。
 
 #### (b) リポジトリ間 — `dev` (ghq + fzf)
 
@@ -572,8 +557,8 @@ $ dev              # 一覧から選ぶ
 $ dev dotfiles     # 候補が 1 件なら即決定 (--select-1)
 ```
 
-実体は `home/cli/ghq.nix` の `programs.fish.functions` です
-(`~/.config/fish/functions/dev.fish` が生成され、fish の autoload に乗ります)。
+実体は `home/.config/fish/functions/dev.fish` と `ghq-path.fish` です
+(`~/.config/fish/functions/` に symlink され、fish の autoload に乗ります)。
 
 ```fish
 set -l target (ghq-path $argv)
@@ -723,8 +708,8 @@ herdr agent read <target>              # 出力を読む
 
 状態表示を有効にするには統合の導入が必要です
 (`herdr integration install claude`)。ただし置き先の `~/.claude/hooks/` は
-Home Manager の管理外なので、恒久運用するなら `home/` 配下で `home.file` として
-宣言し直してください ([herdr.md 8 章](../terminal/herdr.md#8-cli-から操作する))。
+リポジトリの管理外なので、恒久運用するなら `home/.claude/hooks/` に移して
+symlink で配ってください ([herdr.md 8 章](../terminal/herdr.md#8-cli-から操作する))。
 
 ### 8-3. Claude Code に任せる (見張らない場合)
 
@@ -776,36 +761,42 @@ git branch -d feature/a                 # ← どちらでもブランチは別�
 
 ---
 
-## 9. この構成 (Nix / flake / direnv) での注意
+## 9. この構成 (install.sh / symlink / direnv) での注意
 
-### flake は worktree でそのまま動く
+### `install.sh` は worktree から実行できない
 
-このリポジトリを worktree に切って `nix flake metadata` を実行すると、
-worktree のパスとそのブランチの revision で正しく解決されます。
+`~/` に張る symlink の先と `DOTFILES_DIR` は、`install.sh` を実行したチェックアウトになります。
+worktree から `link` / `env` を実行すると全部が worktree を指し、**worktree を消した瞬間に
+`~/.config/fish/` などの symlink が一斉に切れます**。そこで `install.sh` は
+worktree からの `link` / `env` を拒否します。
 
 ```
-Resolved URL: git+file:///path/to/worktree
-Locked URL:   git+file:///path/to/worktree?ref=refs/heads/<branch>&rev=<sha>
+✗ worktree (/home/zenimoto/ghq/github.com/Zeni-Y/dotfiles-nix=feature-x) から実行している。本体のチェックアウトで実行する (試すだけなら --force)
 ```
 
-つまり worktree の中から次がそのまま使えます。
+`check` / `tools` / `post` だけなら worktree からでも動きます (ただし `post` は worktree の
+`home/.claude/` から `~/.codex/AGENTS.md` を作り直す点に注意)。
 
-```bash
-home-manager switch --flake .#zenimoto@ubuntu
-```
+### 編集が効くのは本体のチェックアウトに入ってから
 
-ただし **`home-manager switch` の結果はマシン全体に効きます**。
-worktree で隔離されるのはファイルの編集だけで、実際に適用した設定は 1 つです。
-複数のエージェントに同時に `switch` させると当然壊れるので、
-**適用は人間が本体から 1 回だけ**やる、と決めておくのが安全です。
-エージェントには `nix flake check --no-build` や `nix build` までに留めてもらいます。
+symlink は本体のチェックアウトを指しているので、**worktree で `home/` を編集しても
+マシンの設定は変わりません**。PR を merge して本体を `git pull` した時点で効きます。
+並列エージェントに worktree で設定を編集させても、動いているシェルやエディタの
+設定が途中で入れ替わらないのはこのためです。
 
-### flake は git 管理下のファイルしか見ない
+逆に、本体のチェックアウトで `home/` を編集すると**保存した瞬間にマシン全体に効きます**
+(Nix 版の「switch するまで効かない」とは逆)。本体は人間が居る場所なので、編集は worktree で行い、
+本体は `git pull` するだけにしておくのが安全です。
 
-`nix build` / `home-manager switch` は git 管理下のファイルだけを store にコピーします。
-worktree で新規ファイルを足したときは、`git add` しないと
-`path ... does not exist` や「変更が反映されない」になります。これは worktree 固有の話ではありませんが、
-worktree では**追跡外ファイルが最初から存在しない**ぶん遭遇しやすくなります。
+`install.sh` を流すのも、マシン全体に効く操作なので**人間が本体から 1 回だけ**やる、と
+決めておきます。エージェントに検証させるなら `./install.sh check` か、
+`HOME` を一時ディレクトリに向けた `./install.sh --force link env check` までに留めます。
+
+### 本体で `git status` に覚えの無い差分が出たら
+
+`~/.config/git/config` / `~/.claude/CLAUDE.md` などは本体のチェックアウトへの symlink なので、
+`git config --global ...` や Claude Code の `/memory` のように**ツールが書き込むと本体のファイルが変わります**。
+残すなら worktree に移して PR に、要らなければ `git restore` で戻します。
 
 ### 追跡外ファイルは付いてこない
 
@@ -816,6 +807,7 @@ worktree では**追跡外ファイルが最初から存在しない**ぶん遭�
 | `ref/` (`.gitignore` 済み。他 dotfiles の参照用) | 必要なら `.worktreeinclude` に書くか symlink |
 | `.claude/settings.local.json` (グローバル ignore 済み) | `.worktreeinclude` に書く |
 | `.direnv/` | worktree で `direnv allow` し直す |
+| `.env.op` / `.envrc` を除く `.env*` (グローバル ignore 済み) | 平文の秘密は元々置かない ([1password-direnv.md](../secrets/1password-direnv.md)) |
 
 `.worktreeinclude` を置くならこんな形です (Claude Code が作る worktree に効きます)。
 
@@ -825,12 +817,13 @@ worktree では**追跡外ファイルが最初から存在しない**ぶん遭�
 
 ### direnv はパスごとに信頼する
 
-direnv (`home/cli/direnv.nix`, nix-direnv 有効) は **ディレクトリパス単位**で
+direnv (mise で導入、stdlib 拡張は `home/.config/direnv/direnvrc`) は **ディレクトリパス単位**で
 `.envrc` を信頼します。worktree は別パスなので、`.envrc` があるリポジトリでは
 worktree ごとに一度 `direnv allow` が必要です。
 
-nix-direnv のキャッシュ (`.direnv/`) も worktree ごとに作られるため、
-最初の `direnv reload` は時間がかかります (store は共有なので再ビルドではなく評価のみ)。
+Nix 版の nix-direnv (`use flake`) は使わなくなりました。プロジェクトごとの開発環境は
+mise の `mise.toml` (プロジェクトごと) に寄せる方針です (未確認: worktree ごとに
+`mise trust` が要るかどうか)。
 
 ### hooks は共有される
 
@@ -858,20 +851,16 @@ nix-direnv のキャッシュ (`.direnv/`) も worktree ごとに作られるた
   `$HOME/.config/gwq/config.toml` 決め打ちです。反映確認は `gwq config list`。
 - **gwq は初回実行時に `~/.config/gwq/config.toml` を自分で作る**
   (`--help` 以外のほぼ全サブコマンド。`gwq version` でさえ作ります)。
-  Nix で配る前に一度でも `gwq` を実行していると、その既定ファイルが残っていて
-  `home-manager switch` が
-  `Existing file '/home/zenimoto/.config/gwq/config.toml' would be clobbered`
-  で止まります (この構成でも導入時に実際に踏みました)。
-  **対策済み**: `home/cli/gwq.nix` で `force = true` を宣言しているので、
-  別のマシンで構築するときも止まりません
-  ([nix-concepts.md 7-7](../nix/nix-concepts.md#7-7-例外-まだ-nix-管理下に無い実ファイルは上書きされず-switch-が止まる))。
-  なお **gwq 側は既存ファイルを勝手に上書きしません**。Nix の symlink が
-  張られた後は、gwq を何度実行してもそのままです (実測)。
-- **新しい `.nix` ファイルを足したら `git add` するまで flake から見えない。**
-  `home/cli/gwq.nix` を追加した直後の switch は
-  `error: Path 'home/cli/gwq.nix' ... is not tracked by Git` で失敗します。
-  コミットまでは不要で、`git add` だけで通ります
-  ([9 章](#9-この構成-nix--flake--direnv-での注意))。
+  `./install.sh link` より前に一度でも `gwq` を実行していると、その既定ファイルが残っています。
+  `link` はそれを `~/.config/gwq/config.toml.pre-dotfiles` に退避してから symlink を張るので
+  止まりませんが、退避したファイルは既定値なので消して構いません
+  (Nix 版では `Existing file ... would be clobbered` で switch が止まり、`force = true` で潰していた)。
+  なお **gwq 側は既存ファイルを勝手に上書きしません**。symlink が
+  張られた後は、gwq を何度実行してもそのままです (Nix 版で実測。読み取り専用でない
+  symlink でも同じかは未確認)。
+- **`home/` に新しいファイルを足しても、`./install.sh link` するまで `~/` に現れない。**
+  symlink はファイル単位なので、既存ファイルの編集は即反映、新規ファイルは `link` が要ります。
+  本体のチェックアウトで実行します ([9 章](#9-この構成-installsh--symlink--direnv-での注意))。
 - **`.claude/worktrees/` を ignore し忘れると本体の `git status` が壊滅する。**
   worktree のファイルが丸ごと未追跡として出ます。
 - **`git worktree remove` はブランチを消さない。** herdr の `worktree remove` も同じ。
@@ -890,16 +879,15 @@ nix-direnv のキャッシュ (`.direnv/`) も worktree ごとに作られるた
   毎回必要になるものは `.worktreeinclude` に書くか、セットアップスクリプトを用意します。
 - **`claude -p` (非対話) で作った worktree は自動で消えない。**
   CI やスクリプトで回すときは `git worktree remove` を明示的に呼んでください。
-- **`home-manager switch` はマシン全体に効く。** worktree で隔離されるのは
-  ファイル編集だけです。並列エージェントには適用させないこと ([9 章](#9-この構成-nix--flake--direnv-での注意))。
+- **`install.sh` はマシン全体に効く。** worktree で隔離されるのは
+  ファイル編集だけです。並列エージェントには実行させないこと ([9 章](#9-この構成-installsh--symlink--direnv-での注意))。
 - **`herdr workspace close` は位置引数。** `--workspace w6` ではなく
   `herdr workspace close w6` です (`worktree remove` の方は `--workspace` を取るので紛らわしい)。
-- **ghq の標準レイアウトへ移行すると flake のパスが変わる。**
-  `home/shell/fish.nix` の `flakeDir` が唯一の実コード参照で、`hmn` / `nfc` / `nfu` は
-  そこから組み立てられます。この Ubuntu ホストも `docs/setup/wsl2.md` の手順も移行済み
-  ([7-1](#7-1-前提-ghq-の標準レイアウトであること-移行済み))。
-  **fork して別 owner にするなら `flakeDir` の `Zeni-Y` も直すこと。**
-  owner 名は `userInfo.username` (zenimoto) と綴りが違うので自動導出できません。
+- **リポジトリを動かしたら symlink が全部切れる。**
+  ghq の標準レイアウトへ移行するなどでチェックアウトの場所を変えたら、新しい場所から
+  `./install.sh link env` を流し直します ([7-1](#7-1-前提-ghq-の標準レイアウトであること-移行済み))。
+  古い場所を指す symlink は張り替えられます。
+  **fork して別 owner にするなら `user.env` の `GITHUB_USER` も直すこと** (`ghq.user` になる)。
 - **`ghq get` で取り直すと gitignore 済みのファイルが消える。**
   `ref/` や `.claude/settings.local.json` が該当します。移行は `mv` /
   `ghq migrate` で行うこと。
@@ -909,8 +897,7 @@ nix-direnv のキャッシュ (`.direnv/`) も worktree ごとに作られるた
 ## 関連ドキュメント
 
 - [herdr.md](../terminal/herdr.md) — workspace / ペイン操作と CLI (`herdr worktree` はその一部)
-- [nix-concepts.md](../nix/nix-concepts.md) — flake と Home Manager のライフサイクル
-- [fish-abbr.md](../shell/fish-abbr.md) — `hms` などの abbreviation (集約派移行時に要修正)
+- [fish-abbr.md](../shell/fish-abbr.md) — `dfi` / `dev` などの abbreviation と関数
 - [ref-tips.md](./ref-tips.md) — `wta` / `wtb` / `wtd` など worktree ラッパーの導入候補
 - 一次情報: `git help worktree` / `herdr worktree --help` / `gwq --help` /
   <https://code.claude.com/docs/en/worktrees>

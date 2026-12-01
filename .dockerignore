@@ -2,13 +2,12 @@
 .git/
 .gitignore
 
-# nix build の結果シンボリックリンク
-result
-result-*
-
 # エディタ・IDE の一時ファイル
 .direnv/
 .envrc
 *.swp
 *.swo
 .DS_Store
+
+# 他人の dotfiles のクローン (gitignore 済み・参照専用)。イメージに要らない
+ref/

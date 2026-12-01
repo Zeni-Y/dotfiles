@@ -16,9 +16,10 @@ API キー・トークン・DB のパスワードといった秘密情報を、*
 
 | パス | 役割 |
 | --- | --- |
-| `home/cli/onepassword.nix` | `op` (1Password CLI) の導入と短縮入力 |
-| `home/cli/direnv.nix` | direnv の `stdlib` に `use_op` を足す (`~/.config/direnv/direnvrc`) |
-| `home/git.nix` | 全リポジトリ共通の gitignore で `.env` 系を落とす |
+| `home/.config/mise/config.toml` | `op` (1Password CLI、mise の `1password`) と direnv の導入 |
+| `home/.config/fish/conf.d/abbr.fish` | `opsi` / `opw` / `opr` の短縮入力 |
+| `home/.config/direnv/direnvrc` | direnv の stdlib に `use_op` を足す (→ `~/.config/direnv/direnvrc`) |
+| `home/.config/git/ignore` | 全リポジトリ共通の gitignore で `.env` 系を落とす (→ `~/.config/git/ignore`) |
 
 ## 1. なぜこの形か
 
@@ -53,14 +54,17 @@ API キー・トークン・DB のパスワードといった秘密情報を、*
 
 ### 3-1. op を入れる
 
-`home/cli/onepassword.nix` が `programs.onepassword.enable = true` (既定) で
-Linux 版 `op` を入れる。**適用は人間が本体のチェックアウトから 1 回だけ**。
+mise が Linux 版 / macOS 版の `op` を入れる (`home/.config/mise/config.toml` の
+`1password = "latest"`)。`./install.sh` の `tools` 手順に含まれているので、
+セットアップ ([setup/ubuntu.md](../setup/ubuntu.md) など) を済ませていれば入っている。
+**`install.sh` の実行は人間が本体のチェックアウトから**。
 
 ```fish
-cd ~/ghq/github.com/Zeni-Y/dotfiles-nix
-home-manager switch --flake '.#zenimoto@ubuntu'
 op --version
 ```
+
+入っていなければ `./install.sh tools` を流し直し、`mise ls 1password` で確かめる
+(mise での導入は未確認)。
 
 ### 3-2. アカウントを登録してサインインする
 
@@ -92,28 +96,17 @@ op read "op://Private/OpenAI/credential"
 
 値が 1 行返れば設定完了。
 
-### 3-4. (任意) WSL で Windows Hello を使う
+### 3-4. (廃止) WSL で Windows Hello を使う
 
-WSL の Linux 版 `op` は Windows のデスクトップアプリ連携を使えないため、
-サインインのたびにマスターパスワードを打つことになる。生体認証で済ませたい場合は
-**Windows 側の op.exe を呼ぶ**構成に切り替えられる。
+Nix 版には、WSL から **Windows 側の op.exe を呼ぶ**ラッパを `op` として置き、
+Windows Hello で解錠する切り替え (`programs.onepassword.useWindowsCli`、既定で無効) があった。
+既定で使っていなかったので、mise + symlink の構成には**移植していない**。
 
-1. Windows 側で CLI を入れる: `winget install 1password-cli`
-2. 1Password 8 の **設定 > 開発者 > 「1Password CLI と統合」** を有効にする
-   (Windows Hello も有効にしておく)
-3. `hosts/ubuntu.nix` のモジュールに次を足して switch
-
-   ```nix
-   programs.onepassword.useWindowsCli = true;
-   ```
-
-`op` は Windows 側 op.exe への薄いラッパになり、解錠は Windows Hello のダイアログで
-行われる。direnv から非対話で呼ばれてもダイアログが出るので、`op signin` は不要になる。
-
-**制約**: op.exe は Windows のプロセスなので、`op run -- <Linux コマンド>` は使えない
-(子プロセスが Windows 側で起動してしまう)。値を stdout に出すだけの `op read` /
-`op inject` — つまり `use op` — は問題なく動く。リモートの Ubuntu や Docker では
-この切り替えは使えないので、既定 (Linux 版) のままにする。
+必要になったら、旧実装 (`git show 2bd5372:home/cli/onepassword.nix` の `windowsOp`。
+Nix 版の最後のコミット) を参考に、op.exe を探して引数を渡すだけのスクリプトを
+`home/.local/bin/op` として置けば同じことができる (未確認)。そのとき
+**`op run -- <Linux コマンド>` は使えない** (子プロセスが Windows 側で起動する) 点は変わらない。
+値を stdout に出すだけの `op read` / `op inject` — つまり `use op` — なら動く。
 
 ## 4. 使い方
 
@@ -169,14 +162,16 @@ direnv: 1Password から 2 件読み込んだ (.env.op)
 ```
 
 `.env.op` を書き換えると `watch_file` により自動で読み直す。
-nix-direnv と併用する場合は普通に併記できる。
+秘密でない値と併用する場合は普通に併記できる。
 
 ```bash
 # .envrc
-use flake
 use op
 dotenv_if_exists .env.local   # 秘密でない上書き (ポート番号など) はこちらで
 ```
+
+Nix 版では `use flake` (nix-direnv) と並べていたが、Nix をやめたので使わない。
+プロジェクトごとのツールの版は mise の `mise.toml` に寄せる。
 
 ### 4-4. direnv を使わない渡し方
 
@@ -202,7 +197,7 @@ op inject -i .env.op -o .env; and docker compose up; rm -f .env
 | --- | --- | --- |
 | `.env.op` | する | 参照だけで値が無い。何を用意すべきかの説明も兼ねる |
 | `.envrc` | する | `use op` と書いてあるだけ |
-| `.env` / `.env.local` | しない | 平文。`home/git.nix` の共通 gitignore で落としてある |
+| `.env` / `.env.local` | しない | 平文。`home/.config/git/ignore` の共通 gitignore で落としてある |
 | `.envrc.local` | しない | 個人の上書き用。同じく共通 gitignore |
 
 共通 gitignore は `.env` と `.env.*` を落としたうえで、`.env.op` /
@@ -215,7 +210,7 @@ op inject -i .env.op -o .env; and docker compose up; rm -f .env
 
 ## 6. `use op` は何をしているか
 
-`home/cli/direnv.nix` の `stdlib` が `~/.config/direnv/direnvrc` に配られ、
+`home/.config/direnv/direnvrc` が `~/.config/direnv/direnvrc` に symlink され、
 そこで定義した `use_op` が `use op` として呼ばれる。処理はこれだけ:
 
 1. `.env.op` を 1 行ずつ読み、`KEY` と `op://` 参照に分ける
@@ -237,7 +232,8 @@ op inject -i .env.op -o .env; and docker compose up; rm -f .env
   `.envrc` の評価自体は続くので変数が空のまま先に進む。`op signin` してから
   `direnv reload`。
 - **セッションは 30 分で切れる** (Linux 版でデスクトップアプリ連携が無い場合)。
-  頻繁に打ちたくなければ 3-4 章の Windows 版中継に切り替える。
+  切れたら `opsi` (= `op signin | source`) で開き直す。Nix 版にあった Windows 版中継は
+  移植していない (3-4 章)。
 - **改行を含む秘密 (SSH 秘密鍵や証明書) は `use op` では扱えない。** 1 行 1 値で
   対応付けているため。そういう値は `.envrc` に直接書く:
 
@@ -246,7 +242,6 @@ op inject -i .env.op -o .env; and docker compose up; rm -f .env
   ```
 
 - **`direnv allow` を忘れると何も起きない。** `.envrc` を書き換えたときも必要。
-- **op.exe 経由では `op run --` が使えない** (3-4 章)。`use op` を使う。
 - **Docker コンテナや CI には持ち込めない。** デスクトップアプリもマスター
   パスワードも無いため。その文脈では 1Password の**サービスアカウント**を作り、
   `OP_SERVICE_ACCOUNT_TOKEN` を CI のシークレットとして渡す
@@ -260,4 +255,4 @@ op inject -i .env.op -o .env; and docker compose up; rm -f .env
 - [op run — 環境変数への読み込み](https://www.1password.dev/cli/secrets-environment-variables/)
 - [op inject のリファレンス](https://www.1password.dev/cli/reference/commands/inject/)
 - [秘密の参照 (op://) の書式](https://www.1password.dev/cli/secret-reference-syntax/)
-- ssh 鍵側の運用は [git/github-ssh.md](../git/github-ssh.md)
+- GitHub の認証と ssh 鍵の運用は [git/github-auth.md](../git/github-auth.md)

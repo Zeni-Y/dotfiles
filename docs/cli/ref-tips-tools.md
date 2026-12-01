@@ -1,6 +1,6 @@
 # ref-tips: CLI Tools (delta, bit, comma, lazygit, dust 他)
 
-`home/packages.nix` / `home/cli/` 配下に追加する候補。
+`home/.config/mise/config.toml` (本体) / `home/.config/<tool>/` (設定) に追加する候補。
 
 ## 単発ツール
 
@@ -10,7 +10,7 @@
 - **参照**: ryoppippi
 - **メリット**: コードレビューの可読性が大幅向上
 - **デメリット**: pager 描画がやや重い
-- **実装メモ**: `home/git.nix` に `delta = { enable = true; }`
+- **実装メモ**: `home/.config/git/config` に `[core] pager = delta` (delta 本体は `home/.config/mise/config.toml`)
 
 ### - [ ] `dust` — `du` の見やすい版
 
@@ -18,7 +18,7 @@
 - **参照**: ryoppippi
 - **メリット**: 容量食い犯の特定が速い
 - **デメリット**: なし
-- **実装メモ**: `home/packages.nix`
+- **実装メモ**: `home/.config/mise/config.toml`
 
 ### - [ ] `trash-cli` — `rm` 代替
 
@@ -26,7 +26,7 @@
 - **参照**: ryoppippi
 - **メリット**: 誤削除リカバリ可能
 - **デメリット**: ゴミ箱の自動掃除が必要
-- **実装メモ**: `home/packages.nix`、fish abbr で `rm` を `trash` に置換も検討
+- **実装メモ**: `home/.config/mise/config.toml`、fish abbr で `rm` を `trash` に置換も検討
 
 ### - [ ] `bit` — git ラッパー
 
@@ -34,7 +34,7 @@
 - **参照**: ryoppippi
 - **メリット**: ブランチ操作が直感的
 - **デメリット**: 標準 git と挙動差
-- **実装メモ**: `home/packages.nix`
+- **実装メモ**: `home/.config/mise/config.toml`
 
 ### - [ ] `comma` (`,`)
 
@@ -42,7 +42,7 @@
 - **参照**: ryoppippi
 - **メリット**: 環境を汚さない
 - **デメリット**: 初回が遅い
-- **実装メモ**: `home/packages.nix`（08 と重複）
+- **実装メモ**: `home/.config/mise/config.toml`（08 と重複）
 
 ### - [ ] `lazygit`
 
@@ -50,7 +50,7 @@
 - **参照**: ryoppippi
 - **メリット**: 操作が圧倒的に速い
 - **デメリット**: TUI 学習コスト
-- **実装メモ**: `home/cli/lazygit.nix` 新設
+- **実装メモ**: `home/.config/lazygit/config.yml` 新設 (本体は mise に導入済み)
 
 ### - [ ] `git-lfs`
 
@@ -58,7 +58,7 @@
 - **参照**: ryoppippi
 - **メリット**: 画像/動画リポジトリで必須
 - **デメリット**: 使わないなら不要
-- **実装メモ**: `home/packages.nix`
+- **実装メモ**: `home/.config/mise/config.toml`
 
 ## 既存ツール強化案
 
@@ -68,7 +68,7 @@
 - **参照**: `ref/ryoppippi-dotfiles/fish/config/fzf.fish`
 - **メリット**: どのキーバインド経由でも統一されたプレビュー
 - **デメリット**: なし
-- **実装メモ**: `home/cli/fzf.nix` の `defaultOptions` 等
+- **実装メモ**: `home/.config/fish/config.fish` の `FZF_DEFAULT_OPTS` 等
 
 ### - [ ] `eza` の icons / git-status 設定見直し
 
@@ -76,7 +76,7 @@
 - **参照**: 両 dotfiles
 - **メリット**: ls の情報量が増える
 - **デメリット**: nerd font 必須
-- **実装メモ**: `home/cli/eza.nix`
+- **実装メモ**: `home/.config/fish/config.fish` の eza の alias
 
 ### - [ ] `bat` テーマ・style 既定値見直し
 
@@ -84,4 +84,4 @@
 - **参照**: 両 dotfiles
 - **メリット**: cat 出力が常時シンタックスハイライト
 - **デメリット**: なし
-- **実装メモ**: `home/cli/bat.nix`
+- **実装メモ**: `home/.config/bat/config`
