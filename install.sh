@@ -405,6 +405,8 @@ post_fish_plugins() {
         return
     fi
     log "fish プラグイン (fisher update ← ~/.config/fish/fish_plugins)"
+    local plugins="$HOME/.config/fish/fish_plugins" want
+    want=$(cat "$plugins")
     # shellcheck disable=SC2016
     fish -c '
         if not functions -q fisher
@@ -412,6 +414,19 @@ post_fish_plugins() {
         end
         fisher update
     ' || warn "fisher update が失敗した"
+
+    # fisher は、別の方法で入れた同名ファイル (chezmoi などで置いた古いプラグイン) と衝突した
+    # プラグインを入れずに、fish_plugins から消して書き戻す。fish_plugins はリポジトリへの
+    # symlink なので、そのマシンの事情でリポジトリの一覧が削られてしまう。元の一覧に戻して知らせる
+    if [ "$(cat "$plugins")" != "$want" ]; then
+        local missing
+        missing=$(comm -23 <(printf '%s\n' "$want" | sort) <(sort "$plugins") | tr '\n' ' ')
+        printf '%s\n' "$want" >"$plugins"
+        if [ -n "$missing" ]; then
+            warn "入らなかった fish プラグイン: ${missing}"
+            warn "上の fisher のエラーに出ている衝突ファイルを消して ./install.sh post"
+        fi
+    fi
 }
 
 # `gwq completion fish` の出力を置いておき、対話 fish が source する (config.fish)。
