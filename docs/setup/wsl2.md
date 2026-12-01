@@ -236,7 +236,7 @@ symlink を外してください。外さないと `~/.config/fish/` などが N
 各手順の中身は [ubuntu.md 4 章](./ubuntu.md#4-初回-installsh) にまとめています。
 要点は次の 3 つです。
 
-- `home/` と同じパスに実ファイルが既にあれば、上書きされず `*.pre-dotfiles` に退避されます
+- `home/` と同じパスに実ファイルが既にあれば、上書きされず `~/.local/share/dotfiles/backup/<日時>/` に退避されます
 - `~/.bashrc` は置き換えず、`~/.config/dotfiles/bashrc` を読む 1 行が末尾に足されるだけです
 - `tools` は mise が GitHub API を叩きます。回数制限で落ちたら、入った `gh` で
   `gh auth login` してから `./install.sh tools post check` を流し直してください

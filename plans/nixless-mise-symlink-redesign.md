@@ -74,7 +74,7 @@ docker/debug/              sudo の無いユーザーで install.sh を試す箱
 
 `install.sh` の手順:
 
-1. `link`    — `home/` 以下を `~/` へ symlink。既存の実ファイルは `*.pre-dotfiles` に退避してから張る
+1. `link`    — `home/` 以下を `~/` へ symlink。既存の実ファイルは退避してから張る (2026-12 以降は `~/.local/share/dotfiles/backup/<日時>/`)
 2. `rc`      — `~/.bashrc` (macOS は `~/.zshrc`) に 1 行だけ `source` を足す。シェルの rc 全体は奪わない
    (共有サーバーでは管理者が配った `.bashrc` に `module load` などが書かれていることがあるため)
 3. `env`     — `user.env` から `~/.config/git/local` (user.name など) と `~/.config/dotfiles/env` を生成

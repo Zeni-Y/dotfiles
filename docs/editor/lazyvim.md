@@ -240,7 +240,7 @@ return {
   リポジトリの `home/` 側が変わります (git に差分が出る)。反映は `:Lazy reload` か nvim 再起動。
 - **新しいファイルを足したら `./install.sh link`** (または `dfi`) で symlink を張ります。
 - 既に同名の実ファイルが `~/.config/nvim/lua/plugins/` にあると、`link` は
-  `*.pre-dotfiles` に退避してから張ります。中身を見て、要らなければ消します。
+  `~/.local/share/dotfiles/backup/<日時>/` に退避してから張ります。中身を見て、要らなければ消します。
 
 ---
 

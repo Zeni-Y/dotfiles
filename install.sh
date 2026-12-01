@@ -47,11 +47,17 @@ ALL_STEPS=(link rc env tools post check)
 
 changed=0
 
+# 退避先。1 回の実行で 1 ディレクトリにまとめ、元の相対パスのまま置く。以前のように
+# *.pre-dotfiles を元の場所の隣に置くと、古いファイルがホームのあちこちに散らばって残る。
+# 中身を確かめたらディレクトリごと消してよい
+BACKUP_DIR="$HOME/.local/share/dotfiles/backup/$(date +%Y%m%d-%H%M%S)"
+
 backup() {
-    local dst=$1 bak="$1.pre-dotfiles"
-    [ -e "$bak" ] && bak="$bak.$(date +%Y%m%d%H%M%S)"
+    local dst=$1 bak
+    bak="$BACKUP_DIR/${dst#"$HOME"/}"
+    mkdir -p "$(dirname "$bak")"
     mv "$dst" "$bak"
-    warn "既存のファイルを退避した: $dst → $bak"
+    warn "退避した: ${dst/#"$HOME"/\~} → ${bak/#"$HOME"/\~}"
 }
 
 # 親ディレクトリのどこかが symlink だと、その先に書き込むことになる。
@@ -399,12 +405,33 @@ link_tools() {
 
 # ─── post ────────────────────────────────────────────────────
 
+# ~/.config/fish の functions / conf.d / completions にある、dotfiles (symlink) にも fisher にも
+# 管理されていないファイルを退避する。chezmoi や手作業で置いた古いプラグインのコピーが残っていると、
+# fisher が同名ファイルとの衝突でそのプラグインを入れられない (共有サーバーで実際に起きた)。
+# そのマシンで funcsave した関数も退避されるので、残したいものは home/.config/fish/functions/ に
+# 取り込んで全マシンに配る。
+retire_unmanaged_fish() {
+    local fishdir="$HOME/.config/fish" tracked f
+    # fisher は入れたファイルを _fisher_<plugin>_files に ~ 始まりのパスで記録している。
+    # fisher をまだ使っていないマシンでは該当する変数が無く fish が 1 を返すので、失敗扱いにしない
+    # shellcheck disable=SC2016
+    tracked=$(fish -c 'for v in (set --names | string match -r "^_fisher_.*_files\$"); printf "%s\n" $$v; end' 2>/dev/null |
+        sed "s|^~|$HOME|" || true)
+    for f in "$fishdir"/functions/* "$fishdir"/conf.d/* "$fishdir"/completions/*; do
+        [ -e "$f" ] || [ -L "$f" ] || continue
+        case $(readlink "$f" 2>/dev/null || true) in "$DOTFILES_DIR/home/"*) continue ;; esac
+        if printf '%s\n' "$tracked" | grep -qxF "$f"; then continue; fi
+        backup "$f"
+    done
+}
+
 post_fish_plugins() {
     if ! has fish; then
         warn "fish が無いので fish プラグインを飛ばした"
         return
     fi
     log "fish プラグイン (fisher update ← ~/.config/fish/fish_plugins)"
+    retire_unmanaged_fish
     local plugins="$HOME/.config/fish/fish_plugins" want
     want=$(cat "$plugins")
     # shellcheck disable=SC2016

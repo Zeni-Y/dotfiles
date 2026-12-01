@@ -168,7 +168,7 @@ echo "${GITHUB_TOKEN:0:4}..."   # ホスト側
 `big-lock: Permission denied` / `nix-daemon` / `home-manager ... USER: unbound variable` /
 `Existing file ... would be clobbered` / `does not provide attribute` などは、Nix をやめたので起きません。
 `Existing file ... would be clobbered` に当たる状況は、今は `link` が実ファイルを
-`*.pre-dotfiles` に退避して止まらずに進みます。
+`~/.local/share/dotfiles/backup/<日時>/` に退避して止まらずに進みます。
 
 ---
 

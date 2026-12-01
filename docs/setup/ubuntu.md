@@ -140,7 +140,7 @@ worktree から実行すると symlink の先が worktree になり、worktree �
 
 | 手順 | やること |
 | --- | --- |
-| `link` | `home/` 以下を `~/` の同じ相対パスへファイル単位で symlink。既存の実ファイルは `*.pre-dotfiles` に退避してから張る |
+| `link` | `home/` 以下を `~/` の同じ相対パスへファイル単位で symlink。既存の実ファイルは `~/.local/share/dotfiles/backup/<日時>/` に退避してから張る |
 | `rc` | `~/.bashrc` に `~/.config/dotfiles/bashrc` を読む 1 行を足す。`~/.bashrc` 自体は奪わない |
 | `env` | `user.env` から `~/.config/git/local` と `~/.config/dotfiles/env` を生成 |
 | `tools` | mise を `~/.local/bin` に入れ、`~/.config/mise/config.toml` のツールを入れる |
@@ -212,9 +212,12 @@ herdr 内のペインには `home/.config/fish/config.fish` の固定パス機�
   仕様。本体のチェックアウトで実行する。試すだけなら `--force` を付ける
   (symlink と `DOTFILES_DIR` の先が worktree になるので、試した後は本体から
   `./install.sh link env` で張り直す)。
-- **`既存のファイルを退避した: ~/.xxx → ~/.xxx.pre-dotfiles`**。
-  `link` は実ファイルを上書きせず退避する。中身を見て、残したい設定があれば `home/` 側に移し、
-  `*.pre-dotfiles` は消してよい。
+- **`退避した: ~/.xxx → ~/.local/share/dotfiles/backup/<日時>/.xxx`**。
+  `link` は実ファイルを上書きせず退避する。fish の管理外のファイル (古いプラグインのコピーや
+  以前の dotfiles の関数) も `post` が同じ場所に退避する。中身を見て、残したい設定があれば `home/` 側に移し、
+  日時のディレクトリごと消してよい。
+- **`Home Manager の名残を削除した`**。参照先の無い `/nix/store` への symlink (Nix をやめた後や、
+  nix-portable を試した後の残骸) を `link` が消している。中身は既に失われているので問題ない。
 - **一部のツールだけ入らない (`入らなかったツールがある`)**。
   API の回数制限 (4 章) のほか、共有サーバの古い glibc で動かないバイナリが原因になりうる
   (どのツールが何を要求するかは README の「既知のハマりどころ」)。
