@@ -168,7 +168,9 @@ home-manager uninstall
 - `home-manager uninstall` は Home Manager が作った `~/.bashrc` / `~/.profile` (macOS は `~/.zshrc` / `~/.zprofile`) も消す。
   `./install.sh rc` は `~/.bashrc` が無ければ `/etc/skel` から作り直し、ログインシェルから `~/.bashrc` が読まれるようにする。
   Home Manager 導入前の自前の設定が `*.backup` に残っていれば、必要な行を手で戻す。
-- 既に実ファイルがある場所に symlink を張るときは `<file>.pre-dotfiles` に退避する。中身を確かめてから消す。
+- 既に実ファイルがある場所に symlink を張るときは `~/.local/share/dotfiles/backup/<日時>/` に元の相対パスのまま退避する。
+  `~/.config/fish/` の functions / conf.d / completions にある管理外のファイル (古いプラグインのコピーや
+  chezmoi 時代の関数) も同じ場所に退避する。中身を確かめたら日時のディレクトリごと消してよい。
 
 ---
 

@@ -495,7 +495,7 @@ gwq add -b feature/deep/y  →  ~/ghq/github.com/shunk031/app=feature-deep-y
 > **もう一つの罠**: gwq は `--help` 以外のほぼ全サブコマンド (`version` でさえ)
 > の初回実行時に `config.toml` を既定値で自動生成します。`./install.sh link` より前に一度でも
 > gwq を実行していると、その実ファイルが残ります。`link` は実ファイルを
-> `~/.config/gwq/config.toml.pre-dotfiles` に退避してから symlink を張るので止まりはしません
+> `~/.local/share/dotfiles/backup/<日時>/.config/gwq/config.toml` に退避してから symlink を張るので止まりはしません
 > (中身は既定値なので消してよい)。Nix 版ではここで
 > `Existing file ... would be clobbered` になり、`force = true` で潰していました
 > (経緯は [docs/archive/nix/nix-concepts.md 7-7 章](../archive/nix/nix-concepts.md#7-7-例外-まだ-nix-管理下に無い実ファイルは上書きされず-switch-が止まる))。
@@ -852,7 +852,7 @@ mise の `mise.toml` (プロジェクトごと) に寄せる方針です (未確
 - **gwq は初回実行時に `~/.config/gwq/config.toml` を自分で作る**
   (`--help` 以外のほぼ全サブコマンド。`gwq version` でさえ作ります)。
   `./install.sh link` より前に一度でも `gwq` を実行していると、その既定ファイルが残っています。
-  `link` はそれを `~/.config/gwq/config.toml.pre-dotfiles` に退避してから symlink を張るので
+  `link` はそれを `~/.local/share/dotfiles/backup/<日時>/.config/gwq/config.toml` に退避してから symlink を張るので
   止まりませんが、退避したファイルは既定値なので消して構いません
   (Nix 版では `Existing file ... would be clobbered` で switch が止まり、`force = true` で潰していた)。
   なお **gwq 側は既存ファイルを勝手に上書きしません**。symlink が
