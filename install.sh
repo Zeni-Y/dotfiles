@@ -102,9 +102,28 @@ prune_dangling() {
     done < <(find "$DOTFILES_DIR/home" -type d -print0)
 }
 
+# Home Manager の名残 (参照先の無い /nix/store への symlink) を片付ける。Nix をやめたマシンや、
+# nix-portable で Home Manager を試した共有サーバーに残る。参照先が無いので中身は既に失われており、
+# 残すと ~/.bashrc への追記・fish の起動 (conf.d)・LazyVim starter の取得 (init.lua) が失敗する。
+# 参照先が生きているもの (Home Manager がまだ管理している) は触らない。
+prune_nix_leftovers() {
+    local d link
+    while IFS= read -r -d '' link; do
+        [ -e "$link" ] && continue
+        warn "Home Manager の名残を削除した: $link (→ $(readlink "$link"))"
+        rm -f "$link"
+    done < <(
+        find "$HOME" -maxdepth 1 -type l -lname '/nix/store/*' -print0
+        for d in .config .local/share/fish .local/state; do
+            if [ -d "$HOME/$d" ]; then find "$HOME/$d" -type l -lname '/nix/store/*' -print0; fi
+        done
+    )
+}
+
 step_link() {
     log "link: home/ → ~/"
     local src
+    prune_nix_leftovers
     while IFS= read -r -d '' src; do
         link_one "$src" "$HOME/${src#"$DOTFILES_DIR/home/"}"
     done < <(find "$DOTFILES_DIR/home" -type f -print0)
@@ -135,6 +154,13 @@ step_rc() {
         append_once "$HOME/.zshrc" '[ -r "$HOME/.config/dotfiles/zshrc" ] && . "$HOME/.config/dotfiles/zshrc"  # dotfiles'
         return
     fi
+
+    # 参照先の無い symlink (以前の dotfiles 管理ツールの名残) は「無い」扱いなのに、
+    # cp も追記も symlink 越しに失敗する。退避してから作り直す
+    local rc
+    for rc in .bashrc .bash_profile .bash_login .profile; do
+        if [ -L "$HOME/$rc" ] && [ ! -e "$HOME/$rc" ]; then backup "$HOME/$rc"; fi
+    done
 
     # Home Manager を外した直後は ~/.bashrc 自体が無い。ディストリ既定の中身から始める
     if [ ! -e "$HOME/.bashrc" ] && [ -r /etc/skel/.bashrc ]; then
@@ -222,8 +248,16 @@ sha512_of() {
 # SHASUMS256.txt と照合する。何が入るのかをこのファイルだけで追えるようにするため。
 install_mise() {
     if [ -x "$MISE_BIN" ]; then
-        ok "mise: $("$MISE_BIN" --version) (更新は mise self-update)"
-        return
+        # 以前に入れた古い mise は config.toml の書き方 (platforms.*.asset_pattern や
+        # npm.package_manager) を知らないことがある。ここに書いた版より古ければ入れ替える。
+        # 新しいもの (mise self-update 済み) はそのまま使う
+        local cur
+        cur=$("$MISE_BIN" --version 2>/dev/null | cut -d' ' -f1 || true)
+        if [ "$(printf '%s\n%s\n' "$cur" "$MISE_VERSION" | sort -V | head -1)" = "$MISE_VERSION" ]; then
+            ok "mise: $("$MISE_BIN" --version) (更新は mise self-update)"
+            return
+        fi
+        warn "mise ${cur:-(壊れている)} は古いので ${MISE_VERSION} に入れ替える"
     fi
     has curl || die "curl が無い (scripts/system.sh)"
     local asset tmp base expected actual
