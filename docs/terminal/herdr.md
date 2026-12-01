@@ -252,6 +252,18 @@ herdr pane current                               # 現在のペインの情報 (
 
 ペイン移動や分割のキーは herdr 既定がすでに prefix-first の vi 風なので上書きしていません。
 
+### herdr app (GUI) のターミナル: `herdr-core`
+
+herdr app は各マシン (SSH 先を含む) で `herdr-core` というデーモンを動かし、ターミナルはそれが起動します。
+設定は上の TUI 用とは別の `home/.config/herdr-core/config.toml` です。
+
+| 設定 | 意図 |
+| --- | --- |
+| `shell = ["/bin/sh", "-c", "PATH=\"$HOME/.local/bin:$PATH\"; … exec fish; …"]` | 既定ではアカウントのシェルを非ログインで起動する。共有サーバーはアカウントのシェルが `sh` なので rc が読まれず、fish に切り替わらない。`~/.local/bin` を PATH に足して fish を直接起動する。fish が無ければアカウントのシェルをログインで起動する |
+
+変更は次に作るターミナルから効きます。コアが取り込んだ環境変数を読み直させたいときは、
+herdr の外の普通の SSH ログインで `herdr-core server restart --fresh` を実行します。
+
 ### サイドバーのエージェント行
 
 既定の `ui.sidebar.agents.rows` は

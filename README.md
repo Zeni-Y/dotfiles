@@ -91,7 +91,7 @@ TeX Live だけは root 無しでも入れられるので `scripts/texlive.sh` �
 │   │   ├── mise/config.toml   # L1 のツール一覧
 │   │   ├── fish/              # config.fish / conf.d / functions / fish_plugins
 │   │   ├── dotfiles/          # bashrc / zshrc (~/.bashrc 等から 1 行で読む)
-│   │   ├── git/ gh/ bat/ direnv/ gwq/ herdr/ wezterm/ fontconfig/ systemd/
+│   │   ├── git/ gh/ bat/ direnv/ gwq/ herdr/ herdr-core/ wezterm/ fontconfig/ systemd/
 │   │   └── nvim/lua/plugins/  # マシン間で揃えたい LazyVim の spec だけ
 │   ├── .claude/               # ~/.claude/CLAUDE.md と rules/ (全プロジェクト共通の指示)
 │   ├── .local/bin/            # 自作コマンド (hiraku / wsl-ssh-agent-relay)
