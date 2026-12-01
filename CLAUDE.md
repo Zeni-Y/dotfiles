@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-`dotfiles-nix` — Linux (Ubuntu / WSL2 / Docker / root の無い共有サーバー) と macOS (Apple Silicon) の
-ホームディレクトリを揃える dotfiles。**Nix はもう使っていない** (名前は名残)。
+`dotfiles` — Linux (Ubuntu / WSL2 / Docker / root の無い共有サーバー) と macOS (Apple Silicon) の
+ホームディレクトリを揃える dotfiles。以前は Nix + Home Manager 版の `dotfiles-nix` だった (2026-12 に改名)。
 root が要るもの (apt / Homebrew の一覧) と要らないもの (mise のツール・`home/` の symlink) を分け、
 その環境で入るものだけ入れる。CI もテストも無い。設計は `plans/nixless-mise-symlink-redesign.md`。
 

@@ -22,7 +22,7 @@
 - コマンドはすべて **リポジトリルート** から実行します
 
 ```bash
-cd /path/to/dotfiles-nix   # リポジトリルートに移動
+cd /path/to/dotfiles   # リポジトリルートに移動
 ```
 
 ---

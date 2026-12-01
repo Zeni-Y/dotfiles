@@ -138,13 +138,13 @@ systemctl is-system-running   # running か degraded なら OK
 
 ## 4. リポジトリを置く場所
 
-**Linux 側のホーム配下、`~/ghq/github.com/Zeni-Y/dotfiles-nix` に置いてください。**
+**Linux 側のホーム配下、`~/ghq/github.com/Zeni-Y/dotfiles` に置いてください。**
 ghq の標準レイアウト (`<root>/<host>/<owner>/<repo>`) です。
 
 ```bash
 mkdir -p ~/ghq/github.com/Zeni-Y
-git clone https://github.com/Zeni-Y/dotfiles-nix.git ~/ghq/github.com/Zeni-Y/dotfiles-nix
-cd ~/ghq/github.com/Zeni-Y/dotfiles-nix
+git clone https://github.com/Zeni-Y/dotfiles.git ~/ghq/github.com/Zeni-Y/dotfiles
+cd ~/ghq/github.com/Zeni-Y/dotfiles
 ```
 
 場所そのものは決め打ちではありません。`dfi` / `dfc` などの短縮入力は
@@ -157,7 +157,7 @@ cd ~/ghq/github.com/Zeni-Y/dotfiles-nix
 `install.sh` を流して ghq が入った後なら、2 台目以降は次でも取得できます。
 
 ```bash
-ghq get github.com/Zeni-Y/dotfiles-nix
+ghq get github.com/Zeni-Y/dotfiles
 ```
 
 ### `/mnt/c/...` に置いてはいけない
@@ -190,7 +190,7 @@ gh auth login --hostname github.com --git-protocol https
 ## 5. L0: root が要るパッケージ (system.sh)
 
 ```bash
-cd ~/ghq/github.com/Zeni-Y/dotfiles-nix
+cd ~/ghq/github.com/Zeni-Y/dotfiles
 ./scripts/system.sh            # packages/apt.txt の不足を表示するだけ (何も変えない)
 ./scripts/system.sh --apply    # 足りないものを sudo apt-get install で入れる
 ```

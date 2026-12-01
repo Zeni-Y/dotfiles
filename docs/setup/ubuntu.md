@@ -60,8 +60,8 @@ sudo apt-get update && sudo apt-get install -y git curl ca-certificates
 
 mkdir -p ~/ghq/github.com/Zeni-Y
 cd ~/ghq/github.com/Zeni-Y
-git clone https://github.com/Zeni-Y/dotfiles-nix.git
-cd dotfiles-nix
+git clone https://github.com/Zeni-Y/dotfiles.git
+cd dotfiles
 ```
 
 公開リポジトリなので clone に認証は要らない。GitHub との通信はこの後も https のまま
@@ -127,7 +127,7 @@ Nix 版と違い、OS のユーザー名を揃える必要は無い (`$HOME` を
 home-manager uninstall
 ```
 
-適用する。**本体のチェックアウト (`~/ghq/github.com/Zeni-Y/dotfiles-nix`) から実行する。**
+適用する。**本体のチェックアウト (`~/ghq/github.com/Zeni-Y/dotfiles`) から実行する。**
 worktree から実行すると symlink の先が worktree になり、worktree を消した瞬間に全部切れるので、
 `install.sh` は拒否する。
 

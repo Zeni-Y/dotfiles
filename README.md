@@ -1,4 +1,4 @@
-# dotfiles-nix
+# dotfiles
 
 Linux (Ubuntu / WSL2 / Docker / **root の無い共有サーバー**) と macOS (Apple Silicon) の
 ホームディレクトリを、**root が要るもの・要らないものに分けて**揃える dotfiles です。
@@ -116,8 +116,8 @@ TeX Live だけは root 無しでも入れられるので `scripts/texlive.sh` �
 
 ```bash
 # 1. clone (本体のチェックアウトに置く。worktree から install.sh を実行すると拒否される)
-git clone https://github.com/Zeni-Y/dotfiles-nix.git ~/ghq/github.com/Zeni-Y/dotfiles-nix
-cd ~/ghq/github.com/Zeni-Y/dotfiles-nix
+git clone https://github.com/Zeni-Y/dotfiles.git ~/ghq/github.com/Zeni-Y/dotfiles
+cd ~/ghq/github.com/Zeni-Y/dotfiles
 
 # 2. 個人情報を書き換える (自分のフォークなら)
 $EDITOR user.env
@@ -150,7 +150,7 @@ GITHUB_TOKEN=... ./install.sh       # token は任意 (下記)
 各マシンで 1 回、人間が行う。
 
 ```bash
-cd ~/ghq/github.com/Zeni-Y/dotfiles-nix
+cd ~/ghq/github.com/Zeni-Y/dotfiles
 git switch main && git pull
 
 # 1. Home Manager の symlink と世代を外す。

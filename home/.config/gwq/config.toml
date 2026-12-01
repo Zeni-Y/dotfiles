@@ -5,8 +5,8 @@
 # <basedir>/<naming.template> に並べる。両方の root を ~/ghq に揃えることで、
 # `dev` 一発で本体にも worktree にも飛べる (集約派。docs/git/git-worktree.md)。
 #
-#   ~/ghq/github.com/Zeni-Y/dotfiles-nix              ← 本体 (ghq get)
-#   ~/ghq/github.com/Zeni-Y/dotfiles-nix=feature-x    ← worktree (gwq add)
+#   ~/ghq/github.com/Zeni-Y/dotfiles              ← 本体 (ghq get)
+#   ~/ghq/github.com/Zeni-Y/dotfiles=feature-x    ← worktree (gwq add)
 #
 # gwq はほぼ全サブコマンドの初回実行時にこのファイルを既定値で自動生成する。
 # install.sh link が先に symlink を張っておけばそれは起きない。既に実ファイルが

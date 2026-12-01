@@ -126,7 +126,7 @@ Claude Code 本体は mise が入れます (`home/.config/mise/config.toml` の 
 リポジトリ側 (project スコープ) はふつうに git で管理しています。
 
 ```
-CLAUDE.md                    # dotfiles-nix 固有の方針
+CLAUDE.md                    # dotfiles 固有の方針
 .claude/rules/
 └── docs.md                  # paths: README.md, docs/**, docker/**, plans/**
 ```
@@ -138,7 +138,7 @@ CLAUDE.md                    # dotfiles-nix 固有の方針
 ### 全プロジェクト共通のルールを足す
 
 ```bash
-# 1. dotfiles-nix で編集 (worktree を切ってから)
+# 1. dotfiles で編集 (worktree を切ってから)
 $EDITOR home/.claude/rules/<topic>.md
 
 # 2. commit → PR → merge で本体のチェックアウトに入れる
@@ -199,7 +199,7 @@ symlink 越しに書き込むか、実ファイルで置き換えるか)。
 - **手順ではなくルールを書く。** 多段の手順や、特定の作業でしか要らないものは
   skill やコマンドに切り出す方が向いています。
 - **HTML コメント (`<!-- ... -->`) はコンテキストに載る前に除去されます。**
-  「この実体は dotfiles-nix にある」のような人間向けの注記はコメントで書けば
+  「この実体は dotfiles にある」のような人間向けの注記はコメントで書けば
   トークンを消費しません。
 - **必ず実行させたいことはルールではなく hook にする。** ルールは強制力を持ちません。
 
