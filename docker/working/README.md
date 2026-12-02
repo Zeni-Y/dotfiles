@@ -44,7 +44,7 @@ make build
 `$USER_working_image` という名前のイメージが作成される。`--build-arg` でホストの UID/GID を引き継ぐため、マウントしたファイルの権限問題が起きない。
 
 ビルドはリポジトリ全体を `~/dotfiles` に COPY し、その中の `./install.sh` を実行する
-(link → rc → env → tools → post → check)。所要時間は mise が取ってくるツールの量次第 (未確認)。
+(端末が無いので確認無しで link → tools → post → check)。所要時間は mise が取ってくるツールの量次第 (未確認)。
 2 回目以降は Docker のレイヤキャッシュが効くが、リポジトリのどこかを触ると COPY 以降の
 レイヤ (= `./install.sh` 全体) が作り直される。
 

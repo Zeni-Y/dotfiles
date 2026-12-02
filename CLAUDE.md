@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-`dotfiles` — Linux (Ubuntu / WSL2 / Docker / root の無い共有サーバー) と macOS (Apple Silicon) の
-ホームディレクトリを揃える dotfiles。以前は Nix + Home Manager 版の `dotfiles-nix` だった (2026-12 に改名)。
-root が要るもの (apt / Homebrew の一覧) と要らないもの (mise のツール・`home/` の symlink) を分け、
+`dotfiles` — Linux (Ubuntu / Docker / root の無い共有サーバー) のホームディレクトリを揃える dotfiles。
+以前は Nix + Home Manager 版の `dotfiles-nix` だった (2026-12 に改名)。
+root が要るもの (apt の一覧) と要らないもの (mise のツール・`home/` の symlink) を分け、
 その環境で入るものだけ入れる。CI もテストも無い。設計は `plans/nixless-mise-symlink-redesign.md`。
 
 worktree・ブランチ・コミット・PR の作法は全プロジェクト共通なので `~/.claude/CLAUDE.md` と
@@ -14,36 +14,38 @@ worktree・ブランチ・コミット・PR の作法は全プロジェクト共
 - **本体のチェックアウトで `./install.sh` を実行しない。** `~/` 全体に効くので、適用は人間が行う。
   エージェント側の検証は仮の HOME で行う (worktree からは `--force` が要る):
   ```bash
-  S=$(mktemp -d); HOME=$S ./install.sh --force link rc env check
+  S=$(mktemp -d); HOME=$S ./install.sh --force -y link check
   shellcheck -x install.sh scripts/*.sh home/.local/bin/*
   for f in home/.config/fish/**/*.fish home/.config/fish/config.fish; do fish -n $f; end
   ```
-- **`scripts/system.sh --apply` を実行しない** (sudo を使う)。`--apply` 無しで不足を表示するだけなら可。
+- **`./install.sh system` に y と答えない** (sudo を使う)。端末の無いエージェントの実行では
+  聞かれずに n 扱いになり、不足を表示するだけなので、それなら可。
 - **`home/` の下は `~/` に symlink される。** ここに置いたファイルはそのまま全マシンの `~/` に現れる。
   秘密情報や、ツール自身が書き換えるファイル (`~/.claude/settings.json` など) を置かない。
 - **`ref/` を編集しない。** 他人の dotfiles のクローン (gitignore 済み)。読むのは自由。
 
 ## スコープ (勝手に広げない)
 
-- 対象は **Linux と macOS (Apple Silicon)**。どちらも `~/` だけを扱う。
+- 対象は **Linux (Ubuntu などの UNIX) だけ**。`~/` だけを扱う。WSL・macOS・手元の GUI ターミナルの設定
+  は対象外 (2026-12 に外した)。OS で分岐するコードを足さない。
 - **root が無い環境を第一級に扱う。** L1〜L3 (`./install.sh`) は root 無しで完結させる。
   root が要るものは `packages/` に足し、無い環境では `./install.sh check` が欠けを報告するだけにする。
-- 一度設計から外したもの (Nix / Home Manager / nix-darwin / nix-portable / chezmoi / tmux / zellij / Zed) を
+- 一度設計から外したもの (Nix / Home Manager / nix-portable / chezmoi / tmux / zellij / Zed / WSL・macOS 対応) を
   再導入する提案はしない。
 
 ## どこに何があるか
 
 | パス | 役割 |
 | --- | --- |
-| `install.sh` | 入口 (link / rc / env / tools / post / check) |
-| `user.env` | 個人情報 (git のコミッタ名・メール・GitHub owner・WSL の Windows ユーザー名) |
+| `install.sh` | 入口。引数無しは対話式で全段階、段階名 (system / link / tools / post / check) を付けるとその段階だけ |
+| `user.env` | 個人情報 (git のコミッタ名・メール・GitHub owner) |
 | `home/` | `~/` に同じ相対パスで symlink するファイル |
 | `home/.config/mise/config.toml` | L1: root 無しで入れる CLI ツールの一覧 |
 | `home/.config/fish/` | fish の設定。PATH は `conf.d/00-dotfiles.fish`、abbr は `conf.d/abbr.fish` |
-| `home/.config/dotfiles/` | bash / zsh の設定 (`~/.bashrc` 等の末尾から 1 行で読む) |
+| `home/.config/dotfiles/` | bash の設定 (`~/.bashrc` の末尾から 1 行で読む) |
 | `home/.claude/` | **`~/.claude/CLAUDE.md` と `~/.claude/rules/` の配布元** |
-| `packages/` | L0: root が要るもの (`apt*.txt` / `Brewfile`) |
-| `scripts/` | `system.sh` (L0) / `texlive.sh` / `codex-agents.sh` (`~/.codex/AGENTS.md` を生成) |
+| `packages/` | L0: root が要るもの (`apt*.txt`) |
+| `scripts/` | `texlive.sh` (root 無しで TeX Live) / `codex-agents.sh` (`~/.codex/AGENTS.md` を生成) / `lib.sh` |
 | `docker/` | `working` (常駐開発) / `debug` (sudo の無いユーザーで試す箱) |
 | `docs/` | 補足資料。足したら README と `docs/README.md` の索引にも行を足す |
 | `plans/` | 実装前に書いた計画。作業後も消さない |
@@ -56,8 +58,8 @@ root が要るものは `packages/`**。
 
 - **symlink はファイル単位。** ディレクトリごとにすると、ツールが同じディレクトリに書くファイル
   (`fish_variables` / `settings.json` / `lazy-lock.json`) がリポジトリに混ざる。
-- **`~/.bashrc` / `~/.zshrc` は奪わず 1 行足すだけ。** 共有サーバーで管理者が配った rc を壊さないため。
-- **chsh で fish にしない。** mise の fish は `/etc/shells` に無く、登録に root が要る。対話 bash / zsh から exec する。
+- **`~/.bashrc` は奪わず 1 行足すだけ。** 共有サーバーで管理者が配った rc を壊さないため。
+- **chsh で fish にしない。** mise の fish は `/etc/shells` に無く、登録に root が要る。対話 bash から exec する。
 - **mise は入れるときだけ使う。** shims も `mise activate` も使わず、`install.sh tools` が実体を `~/.local/bin` に symlink する。
   どちらも実行のたび / プロンプトのたびに mise 本体を起動するため (実測は plan の追記)。
   `mise upgrade` の後は `./install.sh tools` で張り直す (abbr `mu` が両方やる)。
@@ -82,8 +84,7 @@ root が要るものは `packages/`**。
 | ターミナル (herdr) のキーバインド・設定反映 | [docs/terminal/herdr.md](docs/terminal/herdr.md) |
 | 日本語 LaTeX を latexmk でビルドしたい / `.sty` が足りない | [docs/cli/latexmk.md](docs/cli/latexmk.md) |
 | Neovim / LazyVim の責務分担 | [docs/editor/lazyvim.md](docs/editor/lazyvim.md) |
-| Windows (WSL2) のセットアップ | [docs/setup/wsl2.md](docs/setup/wsl2.md) |
-| macOS のセットアップ / Linux との差分 | [docs/setup/macos.md](docs/setup/macos.md) |
+| Ubuntu / 共有サーバーのセットアップ | [docs/setup/ubuntu.md](docs/setup/ubuntu.md) |
 | コンテナでのエラー / UID 不一致 | [docker/debug/README.md](docker/debug/README.md#よくあるエラーと対処) |
 | その他の既知の罠 | [README.md「既知のハマりどころ」](README.md#既知のハマりどころ) |
 | Nix 時代の設計と経緯 | [docs/archive/nix/](docs/archive/nix/) |

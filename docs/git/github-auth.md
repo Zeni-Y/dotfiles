@@ -10,7 +10,7 @@ credential helper にしているので、マシンごとに 1 回 `gh auth logi
 - **ssh 鍵** (1Password の agent) は、サーバーへの ssh ログインと agent forwarding にだけ使う。
   GitHub との通信には使わない。
 
-`git config ghq.user` (`user.env` の `GITHUB_USER` から `./install.sh env` が
+`git config ghq.user` (`user.env` の `GITHUB_USER` から `./install.sh link` が
 `~/.config/git/local` に書き出す) も設定しているので、`ghq get <repo>` と owner を省略しても
 自分の owner 名で補完される。
 
@@ -66,6 +66,5 @@ end
 
 | マシンのタイプ | やること |
 | --- | --- |
-| GUI がある (Windows / Mac / Linux デスクトップ) | 1Password アプリを入れ、設定で「SSH エージェントを使用」を有効にする |
-| WSL2 | 上に加えて Windows 側の agent への中継が要る。`home/.local/bin/wsl-ssh-agent-relay` と user service が担当する (→ [setup/wsl2.md 7-4 章](../setup/wsl2.md#74-ssh-agent-を-windows-側に一本化する-任意)) |
+| 手元のマシン (GUI がある) | 1Password アプリを入れ、設定で「SSH エージェントを使用」を有効にする。手元のマシンの設定はこのリポジトリの対象外 |
 | リモートの Ubuntu (GUI 無し) | 1Password は入れない。さらに先のサーバーへ ssh するなら、手元から **agent forwarding** で持ち込む。リモートに秘密鍵は置かない (→ [setup/ubuntu.md 5 章](../setup/ubuntu.md#5-ssh-agent--鍵はリモートに置かない)) |

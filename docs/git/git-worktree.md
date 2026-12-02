@@ -439,9 +439,9 @@ ghq migrate github.com/<owner>/<repo>
 > `mv` (= `ghq migrate` 相当) で移行しました。
 
 Nix 版ではリポジトリのパスが fish の abbr (`flakeDir`) に埋め込まれていたので、移行のたびに
-追随が要りました。今は `dfi` / `dfc` が `$DOTFILES_DIR` (`./install.sh env` が `install.sh` の
+追随が要りました。今は `dfi` / `dfc` が `$DOTFILES_DIR` (`./install.sh link` が `install.sh` の
 置き場所から書き出す) に展開されるので、**リポジトリを動かしたら本体で
-`./install.sh link env` を流し直すだけ**です (symlink の先も `DOTFILES_DIR` も新しい場所に張り替わる)。
+`./install.sh link` を流し直すだけ**です (symlink の先も `DOTFILES_DIR` も新しい場所に張り替わる)。
 資料中のパス (`docs/terminal/herdr.md` の CLI の例など) は手で直します。
 
 ghq の root は git-config でも指定できます (現状は `home/.config/fish/conf.d/00-dotfiles.fish` と
@@ -790,7 +790,7 @@ symlink は本体のチェックアウトを指しているので、**worktree �
 
 `install.sh` を流すのも、マシン全体に効く操作なので**人間が本体から 1 回だけ**やる、と
 決めておきます。エージェントに検証させるなら `./install.sh check` か、
-`HOME` を一時ディレクトリに向けた `./install.sh --force link env check` までに留めます。
+`HOME` を一時ディレクトリに向けた `./install.sh --force link check` までに留めます。
 
 ### 本体で `git status` に覚えの無い差分が出たら
 
@@ -885,7 +885,7 @@ mise の `mise.toml` (プロジェクトごと) に寄せる方針です (未確
   `herdr workspace close w6` です (`worktree remove` の方は `--workspace` を取るので紛らわしい)。
 - **リポジトリを動かしたら symlink が全部切れる。**
   ghq の標準レイアウトへ移行するなどでチェックアウトの場所を変えたら、新しい場所から
-  `./install.sh link env` を流し直します ([7-1](#7-1-前提-ghq-の標準レイアウトであること-移行済み))。
+  `./install.sh link` を流し直します ([7-1](#7-1-前提-ghq-の標準レイアウトであること-移行済み))。
   古い場所を指す symlink は張り替えられます。
   **fork して別 owner にするなら `user.env` の `GITHUB_USER` も直すこと** (`ghq.user` になる)。
 - **`ghq get` で取り直すと gitignore 済みのファイルが消える。**

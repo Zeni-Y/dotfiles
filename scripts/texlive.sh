@@ -2,7 +2,7 @@
 # ─────────────────────────────────────────────────────────────
 # root 無しで TeX Live を ~/.local/texlive に入れる (日本語 LaTeX 用)
 #
-# root があるなら `scripts/system.sh --apply tex` (apt) の方が手軽。こちらは
+# root があるなら `./install.sh system` (apt の tex グループ) の方が手軽。こちらは
 # 共有サーバーのように apt が使えない環境のためのもの。TeX Live 公式の install-tl は
 # 最初から root 無しでホーム配下に入れる使い方を想定している。
 #

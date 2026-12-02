@@ -1,4 +1,4 @@
-# L0 base: root が要るもの (Ubuntu / Debian)。scripts/system.sh が読む。
+# L0 base: root が要るもの (Ubuntu / Debian)。install.sh system が読む。
 # ここに置くのは「mise のビルド済みバイナリでは入らない / 入れるべきでない」ものだけ。
 # CLI ツールの大半は home/.config/mise/config.toml (root 不要) にある。
 
@@ -24,5 +24,3 @@ libatomic1
 python3           # hiraku のサーバー
 perl              # scripts/codex-agents.sh・scripts/texlive.sh
 htop
-
-socat             # WSL の ssh-agent 中継 (home/.local/bin/wsl-ssh-agent-relay)

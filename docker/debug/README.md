@@ -5,7 +5,7 @@
 
 > **root の無い共有サーバーを再現する箱**です。ユーザーは sudo グループに入っておらず、
 > apt で入っているのは共有サーバーに大抵あるもの (`git` / `curl` / `perl` / `python3` など) だけ。
-> L0 (`scripts/system.sh`) を使わずに、L1〜L3 (`./install.sh`) だけでどこまで再現できるかを確かめます。
+> L0 (`./install.sh system`) を使わずに、L1〜L3 (`./install.sh`) だけでどこまで再現できるかを確かめます。
 > 層の分け方は [plans/nixless-mise-symlink-redesign.md](../../plans/nixless-mise-symlink-redesign.md)。
 
 > Nix 版の debug コンテナは「passwordless sudo 付きで `scripts/setup.sh` (Nix のインストール) を試す」
@@ -71,7 +71,7 @@ docker run --rm -it --init \
 
 ```bash
 ./docker/debug/run.sh ./install.sh                 # 共有サーバー相当の環境で一通り入れる
-./docker/debug/run.sh ./install.sh link env check  # 手順を選んで実行
+./docker/debug/run.sh ./install.sh link check  # 手順を選んで実行
 ```
 
 ### イメージを手動でビルドし直す
@@ -113,7 +113,7 @@ export GITHUB_TOKEN=$(gh auth token)      # bash。fish なら set -x GITHUB_TOK
 # 4. 新しいシェルに切り替える。bash が fish に exec すれば成功
 exec bash
 
-# 5. 欠けているものを確認する。L0 (cc / socat / soffice / platex など) は
+# 5. 欠けているものを確認する。L0 (cc / soffice / platex など) は
 #    この箱には入らないので ✗ になるのが正しい
 ./install.sh check
 ```
@@ -180,8 +180,8 @@ echo "${GITHUB_TOKEN:0:4}..."   # ホスト側
 
 ```bash
 tmp=$(mktemp -d)
-HOME=$tmp ./install.sh link rc env check
+HOME=$tmp ./install.sh link check
 ls -la "$tmp/.config/fish"
 ```
 
-worktree から試すときは `--force` を付けます (`HOME=$tmp ./install.sh --force link rc env check`)。
+worktree から試すときは `--force` を付けます (`HOME=$tmp ./install.sh --force link check`)。
