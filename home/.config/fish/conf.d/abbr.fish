@@ -40,23 +40,9 @@ abbr -a gpl 'git pull'
 abbr -a grb 'git rebase'
 abbr -a lg lazygit
 
-# ─── herdr ───
-# `hd` という名前のコマンドは PATH 上に無い (hexdump の hd は入れていない) ので衝突しない
-abbr -a hd herdr
-abbr -a hdl 'herdr session list'
-abbr -a hda 'herdr session attach'
-# 設定を足したあとに不明キーが無いか確かめる
-abbr -a hdc 'herdr config check'
-
 # ─── 1Password ───
 # op は $SHELL を見て fish 用の set コマンドを吐くので eval ではなく source で読む
 abbr -a opsi 'op signin | source'
 abbr -a opw 'op whoami'
 # .env.op (KEY=op://... の一覧) をその場限りの環境変数として子プロセスに渡す
 abbr -a opr 'op run --env-file=.env.op --'
-
-# ─── LaTeX ───
-# 既定 (~/.latexmkrc) が platex ルートなので -pdfdvi は付けなくてよい
-abbr -a lmk latexmk
-# 中間ファイル (aux / dvi / log) を消す。-C にすると pdf まで消える
-abbr -a lmkc 'latexmk -c'

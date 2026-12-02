@@ -25,15 +25,15 @@ Linux（Ubuntu / Docker / **root 権限のない共有サーバー**）の開発
 
 | カテゴリ | 内容 | 詳細 |
 | --- | --- | --- |
-| シェル | 対話 bash から fish へ自動切り替え。fisher によるプラグイン管理（autopair / sponge / fzf.fish / **pure** プロンプト）、git・herdr・dotfiles 用の短縮入力（abbreviation） | [fish の補完と短縮入力](docs/shell/fish-abbr.md) |
+| シェル | 対話 bash から fish へ自動切り替え。fisher によるプラグイン管理（autopair / sponge / fzf.fish / **pure** プロンプト）、git・1Password・dotfiles 用の短縮入力（abbreviation） | [fish の補完と短縮入力](docs/shell/fish-abbr.md) |
 | Git / GitHub | `pull.rebase` と `push.autoSetupRemote` を既定で有効化。GitHub との通信は HTTPS + `gh` CLI の認証を使用（コミット署名は行わない） | [GitHub 認証の方針](docs/git/github-auth.md) |
 | リポジトリ / worktree 管理 | `ghq` + `gwq` で clone も worktree も `~/ghq` 配下に集約。`dev` でリポジトリ間をあいまい検索移動、`gwq add` / `gwq cd` で同一リポジトリの worktree 間を移動 | [git worktree 運用ガイド](docs/git/git-worktree.md) |
-| ターミナルマルチプレクサ | [herdr](https://herdr.dev/)（prefix: `Ctrl-q`、セッション永続化、Catppuccin テーマ）。手元のローカル端末の設定は対象外 | [herdr の使い方](docs/terminal/herdr.md) |
+| ターミナル | 手元の **[herdr app](https://herdr.dev/)**（GUI）から接続する前提。リモート側で動く `herdr-core` の設定（fish 起動設定）のみを配布（TUI 版 `herdr` やローカル端末の設定は対象外） | [herdr app（herdr-core）の設定](docs/terminal/herdr.md) |
 | エディタ | Neovim + [LazyVim](https://www.lazyvim.org/)。初回セットアップ時に starter を自動配置し、以降はユーザー側で自由にカスタマイズ可能 | [Neovim + LazyVim ガイド](docs/editor/lazyvim.md) |
 | CLI ツール | `bat` / `eza` / `fzf` / `zoxide` / `direnv` / `gh` / `op`（1Password） / `lazygit` / `ripgrep` / `fd` / `jq` / `yq` / `yazi` / `btop` / `uv` など | [`home/.config/mise/config.toml`](home/.config/mise/config.toml) |
 | 秘密情報管理 | 1Password CLI（`op`）+ `direnv` の `use op`。平文の `.env` をディスクに置かず、`op://...` 参照のみをリポジトリで管理 | [1Password + direnv ガイド](docs/secrets/1password-direnv.md) |
 | AI コーディングエージェント | Claude Code・Codex CLI・Antigravity CLI（`agy`）。全プロジェクト共通の指示を `home/.claude/` で一元管理し、Claude Code と Codex の両方に配布 | [Claude Code](docs/claude-code/claude-code.md) / [Codex CLI](docs/codex/codex.md) |
-| 文書作成・プレビュー | リモートの Markdown / HTML / 画像 / PDF / 音声をローカルブラウザで見る自作コマンド `hiraku`、日本語 LaTeX（`latexmk`）、LibreOffice による pptx 確認 | [hiraku](docs/cli/hiraku.md) / [latexmk](docs/cli/latexmk.md) |
+| 文書確認（任意） | LibreOffice と日本語フォントによる pptx / docx の表示確認 | [`packages/apt-office.txt`](packages/apt-office.txt) |
 
 ---
 
@@ -43,7 +43,7 @@ Linux（Ubuntu / Docker / **root 権限のない共有サーバー**）の開発
 
 - Linux 環境（Ubuntu / Debian 系、または共有サーバー）
 - `git` と `curl` が利用できること
-  - `perl`（Codex 用指示ファイルの生成）と `python3`（`hiraku` コマンド）もあると全機能が利用できます
+  - `perl` があると Codex 用指示ファイルの生成も行えます
 
 ### 環境ごとの進め方
 
@@ -80,7 +80,7 @@ exec bash
 
 | ステップ | サブコマンド名 | 内容 | 既定 |
 | --- | --- | --- | --- |
-| 1. システムパッケージ | `system` | `packages/apt*.txt` の不足パッケージをグループ（`base` / `office` / `tex`）ごとに表示し、`sudo apt-get` で導入するか確認 | `n` |
+| 1. システムパッケージ | `system` | `packages/apt*.txt` の不足パッケージをグループ（`base` / `office`）ごとに表示し、`sudo apt-get` で導入するか確認 | `n` |
 | 2. 設定ファイルの配置 | `link` | `home/` 以下を `~/` へファイル単位でシンボリックリンク。`~/.bashrc` に読み込み用の 1 行を追記し、`user.env` から Git の個人設定を生成 | `Y` |
 | 3. CLI ツールの導入 | `tools` | `mise` を導入して各種 CLI ツールをインストールし、`~/.local/bin` へリンク。完了後に GitHub へのログイン有無を確認 | `Y` |
 | 4. 初期設定・生成物 | `post` | fish プラグイン（fisher）・`gwq` の fish 統合・LazyVim starter・Codex 用の `~/.codex/AGENTS.md` をセットアップ | `Y` |
@@ -106,7 +106,6 @@ exec bash
 | GitHub への push / private リポジトリの利用 | `gh auth login` を実行（`./install.sh` のステップ 3 完了時にも確認が出ます） | [GitHub 認証の方針](docs/git/github-auth.md) |
 | 1Password CLI による秘密情報の管理 | `op account add` でアカウント登録後、`opsi`（`op signin \| source`）でサインイン | [1Password + direnv ガイド](docs/secrets/1password-direnv.md) |
 | Codex CLI の利用 | `codex login` で認証 | [Codex CLI ガイド](docs/codex/codex.md) |
-| root 権限なしで日本語 LaTeX を使う | `./scripts/texlive.sh` を実行して `~/.local/texlive` へ導入 | [latexmk ガイド](docs/cli/latexmk.md) |
 
 ---
 
@@ -168,11 +167,11 @@ fish には運用コマンドの短縮入力（abbreviation）を用意してい
 | 層 | 内容 | root 権限 | 管理場所 / 実行コマンド |
 | --- | --- | --- | --- |
 | **L0: システム** | `git`・コンパイラ・ロケール・`python3`・LibreOffice・日本語フォント | **必要** | `packages/apt*.txt` → `./install.sh system` |
-| **L1: ツール** | `fish` / `neovim` / `herdr` / `claude` / `codex` / `agy` などの CLI 全般 | 不要 | `home/.config/mise/config.toml` → `./install.sh tools` |
-| **L2: 設定** | fish / git / herdr / Claude Code 共通指示などの設定ファイル | 不要 | `home/` → `./install.sh link` |
+| **L1: ツール** | `fish` / `neovim` / `claude` / `codex` / `agy` などの CLI 全般 | 不要 | `home/.config/mise/config.toml` → `./install.sh tools` |
+| **L2: 設定** | fish / git / `herdr-core` / Claude Code 共通指示などの設定ファイル | 不要 | `home/` → `./install.sh link` |
 | **L3: 生成物** | Git の個人設定・Codex の `AGENTS.md`・fish プラグイン・`gwq` の fish 統合 | 不要 | `./install.sh link` / `./install.sh post` |
 
-root 権限のない環境では L0 をスキップして L1〜L3 だけを導入します。L0 に依存する一部機能（LibreOffice による pptx 確認など）はその環境では利用できませんが、その他のツールやシェル環境は問題なく動作します。TeX Live は root 権限なしでも導入できるため、`scripts/texlive.sh` を別途用意しています。
+root 権限のない環境では L0 をスキップして L1〜L3 だけを導入します。L0 に依存する一部機能（LibreOffice による pptx 確認など）はその環境では利用できませんが、その他のツールやシェル環境は問題なく動作します。
 
 ### ディレクトリ構成
 
@@ -185,15 +184,11 @@ root 権限のない環境では L0 をスキップして L1〜L3 だけを導�
 │   │   ├── mise/config.toml   # L1: CLI ツール一覧
 │   │   ├── fish/              # config.fish / conf.d / functions / fish_plugins
 │   │   ├── dotfiles/          # bash 向け設定（~/.bashrc から 1 行で読み込み）
-│   │   ├── git/ gh/ bat/ direnv/ gwq/ herdr/ herdr-core/ fontconfig/
+│   │   ├── git/ gh/ bat/ direnv/ gwq/ herdr-core/ fontconfig/
 │   │   └── nvim/lua/plugins/  # マシン間で共通化したい LazyVim の設定のみ
-│   ├── .claude/               # ~/.claude/CLAUDE.md と rules/（全プロジェクト共通の指示）
-│   ├── .local/bin/            # 自作コマンド（hiraku）
-│   ├── .local/share/hiraku/   # hiraku のサーバー本体・画面
-│   └── .latexmkrc             # 日本語 LaTeX 用の既定設定
-├── packages/                  # L0: apt.txt / apt-office.txt / apt-tex.txt
+│   └── .claude/               # ~/.claude/CLAUDE.md と rules/（全プロジェクト共通の指示）
+├── packages/                  # L0: apt.txt / apt-office.txt
 ├── scripts/
-│   ├── texlive.sh             # root 権限なしで TeX Live を ~/.local/texlive に導入
 │   ├── codex-agents.sh        # home/.claude/ から ~/.codex/AGENTS.md を生成
 │   └── lib.sh                 # スクリプト共通関数
 ├── docker/
@@ -231,7 +226,7 @@ Ubuntu の標準 `~/.bashrc` は非対話シェルの場合に先頭で終了す
 ssh <host> bash -lc '<command>'
 ```
 
-### `claude update` や `herdr update` でツールを更新してよいか
+### `claude update` や `codex update` でツールを更新してよいか
 使わないでください。これらのツールは `mise` でバージョンを管理しているため、自己更新を行うと `mise ls` の管理状態と実体が食い違ってしまいます（Claude Code の自動更新は `DISABLE_AUTOUPDATER=1` で無効化済みです）。更新時は `mise upgrade <tool> && ./install.sh tools`（全ツール一括なら短縮入力 `mu`）を使ってください。  
 ※ 例外として `agy`（Antigravity CLI）は `mise` 管理外のため、`agy` 自身の更新機能を使用します。
 
@@ -243,7 +238,7 @@ rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
 ```
 
 ### 古い共有サーバーで一部のツールが起動しない（glibc バージョン不足）
-31 ツールの大半は静的リンク版（musl）を使用しているため、古い環境でも動作します。一部、glibc に動的リンクしているツールの要求バージョンは以下のとおりです（2026-12 時点の実測）。
+導入するツールの大半は静的リンク版（musl）を使用しているため、古い環境でも動作します。一部、glibc に動的リンクしているツールの要求バージョンは以下のとおりです（2026-12 時点の実測）。
 
 | ツール | 要求する glibc | 動作しない主な環境 |
 | --- | --- | --- |
@@ -270,14 +265,12 @@ rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
 | [docs/setup/ubuntu.md](docs/setup/ubuntu.md) | リモートの Ubuntu / 共有サーバーでのセットアップ手順と SSH agent forwarding |
 | [docs/shell/fish-abbr.md](docs/shell/fish-abbr.md) | fish の補完の仕組みと短縮入力（abbreviation）一覧 |
 | [docs/git/github-auth.md](docs/git/github-auth.md) | GitHub 認証（HTTPS + `gh`）と SSH 鍵の運用方針 |
-| [docs/git/git-worktree.md](docs/git/git-worktree.md) | `ghq` + `gwq` + `herdr` を使った worktree 管理と並列エージェント運用 |
-| [docs/terminal/herdr.md](docs/terminal/herdr.md) | herdr の使い方・キーバインド・設定反映フロー |
+| [docs/git/git-worktree.md](docs/git/git-worktree.md) | `ghq` + `gwq` を使った worktree 管理と並列エージェント運用 |
+| [docs/terminal/herdr.md](docs/terminal/herdr.md) | herdr app（`herdr-core`）のリモート側設定と反映方法 |
 | [docs/editor/lazyvim.md](docs/editor/lazyvim.md) | Neovim + LazyVim の使い方・dotfiles との責務分担・プラグイン管理 |
 | [docs/claude-code/claude-code.md](docs/claude-code/claude-code.md) | Claude Code の指示ファイル（`CLAUDE.md` / `rules/`）の階層と配布方法 |
 | [docs/codex/codex.md](docs/codex/codex.md) | Codex CLI の導入・認証・`AGENTS.md` の共通化 |
 | [docs/secrets/1password-direnv.md](docs/secrets/1password-direnv.md) | 1Password CLI + `direnv` による秘密情報管理 |
-| [docs/cli/hiraku.md](docs/cli/hiraku.md) | リモートの Markdown / 画像 / 音声をローカルブラウザで見る `hiraku` の使い方 |
-| [docs/cli/latexmk.md](docs/cli/latexmk.md) | 日本語 LaTeX（`platex` + `latexmk`）の構築と使い方 |
 | [docker/working/README.md](docker/working/README.md) | 常駐開発用 Docker コンテナの使い方 |
 | [docker/debug/README.md](docker/debug/README.md) | 検証用 Docker コンテナ（sudo なし環境）の使い方 |
 | [docs/archive/nix/](docs/archive/nix/) | 旧 Nix 構成時代の資料（アーカイブ） |

@@ -11,18 +11,16 @@
 | [setup/](./setup/) | [ubuntu.md](./setup/ubuntu.md) | リモート接続先の Ubuntu / root 権限のない共有サーバーでのセットアップ手順と SSH agent forwarding |
 | [shell/](./shell/) | [fish-abbr.md](./shell/fish-abbr.md) | fish の補完の仕組み・短縮入力（abbreviation）の一覧と追加方法 |
 | | [ref-tips.md](./shell/ref-tips.md) | fish の abbr / functions / key bindings の導入候補 |
-| [git/](./git/) | [git-worktree.md](./git/git-worktree.md) | git worktree のライフサイクル・`ghq` / `herdr` / Claude Code の使い分け・並列エージェント運用 |
+| [git/](./git/) | [git-worktree.md](./git/git-worktree.md) | git worktree のライフサイクル・`ghq` / `gwq` / Claude Code の使い分け・並列エージェント運用 |
 | | [github-auth.md](./git/github-auth.md) | GitHub との通信を HTTPS + `gh` 認証にする方針・remote を HTTPS へ変更する方法・SSH 鍵の運用 |
 | | [ref-tips.md](./git/ref-tips.md) | git alias / カスタム `git-*` / git-hooks の導入候補 |
 | [editor/](./editor/) | [lazyvim.md](./editor/lazyvim.md) | Neovim + [LazyVim](https://www.lazyvim.org/) の使い方・dotfiles との責務分担・プラグイン管理 |
 | | [ref-tips.md](./editor/ref-tips.md) | Neovim のキーマップ / プラグインの導入候補 |
-| [terminal/](./terminal/) | [herdr.md](./terminal/herdr.md) | [herdr](https://herdr.dev/)（ターミナルマルチプレクサ）の使い方・キーバインド・設定反映フロー |
+| [terminal/](./terminal/) | [herdr.md](./terminal/herdr.md) | [herdr app](https://herdr.dev/) 接続時にリモート側で動く `herdr-core` の設定と反映方法 |
 | [claude-code/](./claude-code/) | [claude-code.md](./claude-code/claude-code.md) | Claude Code の指示ファイル（`CLAUDE.md` / `rules/`）の階層とシンボリックリンクでの配布方法 |
 | | [ref-tips.md](./claude-code/ref-tips.md) | `CLAUDE.md` / agents / skills / hooks の導入候補 |
 | [codex/](./codex/) | [codex.md](./codex/codex.md) | Codex CLI（OpenAI）の導入・認証・`AGENTS.md` を Claude Code と共通化する仕組み |
-| [cli/](./cli/) | [hiraku.md](./cli/hiraku.md) | リモートの Markdown / HTML / 画像 / PDF / 音声をローカルのブラウザで見る `hiraku` コマンドの使い方と設計 |
-| | [latexmk.md](./cli/latexmk.md) | 日本語 LaTeX（`platex` + `pbibtex` + `dvipdfmx`）を `latexmk` でビルドする構成・`~/.latexmkrc`・パッケージ追加 |
-| | [ref-tips-tools.md](./cli/ref-tips-tools.md) | delta, bit, comma, lazygit, dust などの導入候補 |
+| [cli/](./cli/) | [ref-tips-tools.md](./cli/ref-tips-tools.md) | delta, bit, comma, lazygit, dust などの導入候補 |
 | | [ref-tips-scripts.md](./cli/ref-tips-scripts.md) | `bin/` 以下の便利スクリプト群の導入候補 |
 | [secrets/](./secrets/) | [1password-direnv.md](./secrets/1password-direnv.md) | API キー・トークン・`.env` を 1Password CLI + `direnv` で管理する構成と `use op` の使い方 |
 | [archive/](./archive/) | [README.md](./archive/README.md) | 利用を終了したツールの資料と終了理由 |
@@ -44,15 +42,10 @@
 | `./install.sh` の日々の使い方 / どこに何を追加するか知りたい | [README.md「4. 日常の運用」](../README.md#4-日常の運用) / [「5. カスタマイズ方法」](../README.md#5-カスタマイズ方法どこに何を追加するか) |
 | ツールが設定ファイルを書き換えたときの対処を知りたい | [README.md「7. よくあるトラブルと対処法」](../README.md#7-よくあるトラブルと対処法) |
 | Nix 構成から現在の構成へ移行した理由を知りたい | [plans/nixless-mise-symlink-redesign.md](../plans/nixless-mise-symlink-redesign.md) |
-| ターミナルで新しいタブ / ペイン / workspace を開きたい | [terminal/herdr.md 4 章](./terminal/herdr.md#4-基本操作-キーバインド) |
-| ペインの出力を遡りたい / コピーしたい | [terminal/herdr.md 5 章](./terminal/herdr.md#5-ペインの操作-分割スクロールコピー) |
-| セッションを残したままターミナルを閉じたい | [terminal/herdr.md 3 章](./terminal/herdr.md#3-起動デタッチ終了-ランタイムのライフサイクル) |
+| herdr app 接続時にリモート側で fish を起動する仕組みを知りたい | [terminal/herdr.md](./terminal/herdr.md) |
 | 複数の AI コーディングエージェントを並列に走らせたい | [git/git-worktree.md 8 章](./git/git-worktree.md#8-並列エージェント運用のレシピ) |
-| リモートの Markdown / HTML / 画像 / PDF / 音声を手元のブラウザで見たい | [cli/hiraku.md](./cli/hiraku.md) |
-| 日本語 LaTeX を `latexmk` でビルドしたい | [cli/latexmk.md](./cli/latexmk.md) |
-| `.sty` が見つからない / 和文フォントが埋め込まれない | [cli/latexmk.md 6 章](./cli/latexmk.md#6-ハマりどころ) |
 | worktree の置き場所の考え方を知りたい（`ghq` との関係） | [git/git-worktree.md 5 章](./git/git-worktree.md#5-置き場所の設計--集約派と隔離派) |
-| clone と worktree を `~/ghq` に集約したい（`gwq`） | [git/git-worktree.md 7 章](./git/git-worktree.md#7-集約派で揃える--gwq-と-herdr-を合わせる) |
+| clone と worktree を `~/ghq` に集約したい（`gwq`） | [git/git-worktree.md 7 章](./git/git-worktree.md#7-集約派で揃える--gwq-と-dev) |
 | worktree を消したのにブランチが残る / 消せない | [git/git-worktree.md 4 章](./git/git-worktree.md#4-ライフサイクル-素の-git) |
 | リポジトリや worktree へ素早く移動したい（`dev` / `gwq cd`） | [git/git-worktree.md 7-3 章](./git/git-worktree.md#7-3-移動を作る--シェル統合と-dev) |
 | Claude Code に毎回同じ指示を出さずに済ませたい | [claude-code/claude-code.md 2 章](./claude-code/claude-code.md#2-指示ファイルの階層) |

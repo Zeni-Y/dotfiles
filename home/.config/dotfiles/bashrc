@@ -16,14 +16,9 @@ case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
     *) PATH="$HOME/.local/bin:$PATH" ;;
 esac
-# root 無しで入れた TeX Live (scripts/texlive.sh)
-for _d in "$HOME"/.local/texlive/bin/*; do
-    [ -d "$_d" ] && case ":$PATH:" in *":$_d:"*) ;; *) PATH="$PATH:$_d" ;; esac
-done
-unset _d
 export PATH
 
-# install.sh env が user.env から生成する (DOTFILES_DIR)
+# install.sh link が user.env から生成する (DOTFILES_DIR)
 # shellcheck disable=SC1091
 [ -r "$HOME/.config/dotfiles/env" ] && . "$HOME/.config/dotfiles/env"
 

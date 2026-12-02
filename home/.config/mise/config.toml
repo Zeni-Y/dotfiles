@@ -45,7 +45,6 @@ jq = "latest"
 yq = "latest"
 fzf = "latest"
 zoxide = "latest"
-pandoc = "latest"     # hiraku が markdown を HTML にするのに使う
 
 # ─── Git ───
 "aqua:cli/cli" = "latest"   # gh
@@ -68,8 +67,9 @@ tree-sitter = "latest"
 "npm:bash-language-server" = "latest"
 "npm:pyright" = "latest"
 
-# ─── ターミナル・エージェント ───
-herdr = "latest"
+# ─── コーディングエージェント ───
+# ターミナルは手元の herdr app (GUI) を前提とし、リモート側の herdr-core は
+# herdr app 自身が配置するため mise では管理しない (設定は home/.config/herdr-core/config.toml)。
 claude = "latest"     # 自己更新は DISABLE_AUTOUPDATER で止めている。更新は mu
 codex = "latest"
 

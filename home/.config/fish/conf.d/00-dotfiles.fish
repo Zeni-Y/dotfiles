@@ -11,12 +11,7 @@
 # 実行時に mise が一切起動しないので、非対話の fish でも同じツールが同じ速さで見える。
 fish_add_path --global --move --prepend $HOME/.local/bin
 
-# root 無しで入れた TeX Live (scripts/texlive.sh)。apt 版と両方あれば apt 版より後ろ。
-for d in $HOME/.local/texlive/bin/*
-    fish_add_path --global --append $d
-end
-
-# install.sh env が user.env から生成する (DOTFILES_DIR)
+# install.sh link が user.env から生成する (DOTFILES_DIR)
 test -r $HOME/.config/dotfiles/env; and source $HOME/.config/dotfiles/env
 
 set -gx EDITOR nvim

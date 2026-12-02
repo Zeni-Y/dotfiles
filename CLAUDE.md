@@ -15,7 +15,7 @@ worktree・ブランチ・コミット・PR の作法は全プロジェクト共
   エージェント側の検証は仮の HOME で行う (worktree からは `--force` が要る):
   ```bash
   S=$(mktemp -d); HOME=$S ./install.sh --force -y link check
-  shellcheck -x install.sh scripts/*.sh home/.local/bin/*
+  shellcheck -x install.sh scripts/*.sh
   for f in home/.config/fish/**/*.fish home/.config/fish/config.fish; do fish -n $f; end
   ```
 - **`./install.sh system` に y と答えない** (sudo を使う)。端末の無いエージェントの実行では
@@ -30,8 +30,8 @@ worktree・ブランチ・コミット・PR の作法は全プロジェクト共
   は対象外 (2026-12 に外した)。OS で分岐するコードを足さない。
 - **root が無い環境を第一級に扱う。** L1〜L3 (`./install.sh`) は root 無しで完結させる。
   root が要るものは `packages/` に足し、無い環境では `./install.sh check` が欠けを報告するだけにする。
-- 一度設計から外したもの (Nix / Home Manager / nix-portable / chezmoi / tmux / zellij / Zed / WSL・macOS 対応) を
-  再導入する提案はしない。
+- 一度設計から外したもの (Nix / Home Manager / nix-portable / chezmoi / tmux / zellij / TUI 版 herdr / Zed / hiraku / latexmk・TeX Live / WSL・macOS 対応) を
+  再導入する提案はしない。ターミナルは手元の herdr app (GUI) を使い、リモート側には `herdr-core` の設定だけを置く。
 
 ## どこに何があるか
 
@@ -45,7 +45,7 @@ worktree・ブランチ・コミット・PR の作法は全プロジェクト共
 | `home/.config/dotfiles/` | bash の設定 (`~/.bashrc` の末尾から 1 行で読む) |
 | `home/.claude/` | **`~/.claude/CLAUDE.md` と `~/.claude/rules/` の配布元** |
 | `packages/` | L0: root が要るもの (`apt*.txt`) |
-| `scripts/` | `texlive.sh` (root 無しで TeX Live) / `codex-agents.sh` (`~/.codex/AGENTS.md` を生成) / `lib.sh` |
+| `scripts/` | `codex-agents.sh` (`~/.codex/AGENTS.md` を生成) / `lib.sh` |
 | `docker/` | `working` (常駐開発) / `debug` (sudo の無いユーザーで試す箱) |
 | `docs/` | 補足資料。足したら README と `docs/README.md` の索引にも行を足す |
 | `plans/` | 実装前に書いた計画。作業後も消さない |
@@ -81,8 +81,7 @@ root が要るものは `packages/`**。
 | Claude Code の指示ファイルの階層と配り方 | [docs/claude-code/claude-code.md](docs/claude-code/claude-code.md) |
 | Codex CLI の認証 / Claude と同じルールを読ませる仕組み | [docs/codex/codex.md](docs/codex/codex.md) |
 | `dfi` などの短縮入力の展開先 | [docs/shell/fish-abbr.md](docs/shell/fish-abbr.md) (実行時は `abbr --show`) |
-| ターミナル (herdr) のキーバインド・設定反映 | [docs/terminal/herdr.md](docs/terminal/herdr.md) |
-| 日本語 LaTeX を latexmk でビルドしたい / `.sty` が足りない | [docs/cli/latexmk.md](docs/cli/latexmk.md) |
+| herdr app (`herdr-core`) のリモート側設定 | [docs/terminal/herdr.md](docs/terminal/herdr.md) |
 | Neovim / LazyVim の責務分担 | [docs/editor/lazyvim.md](docs/editor/lazyvim.md) |
 | Ubuntu / 共有サーバーのセットアップ | [docs/setup/ubuntu.md](docs/setup/ubuntu.md) |
 | コンテナでのエラー / UID 不一致 | [docker/debug/README.md](docker/debug/README.md#よくあるエラーと対処) |

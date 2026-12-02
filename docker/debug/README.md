@@ -100,7 +100,7 @@ export GITHUB_TOKEN=$(gh auth token)      # bash の場合（fish なら set -x 
 # 4. 新しいシェルを起動して、bash から fish へ切り替わることを確認する
 exec bash
 
-# 5. 不足項目を確認する（L0 の cc / soffice / platex などが ✗ になるのが正常な結果）
+# 5. 不足項目を確認する（L0 の cc / soffice などが ✗ になるのが正常な結果）
 ./install.sh check
 ```
 

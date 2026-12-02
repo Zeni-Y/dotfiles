@@ -44,13 +44,13 @@ command -v git curl perl python3         # 共有サーバーでも大抵イン�
 | `sudo -v` が成功する | 3 章のステップ 1（システムパッケージ）で `y` を選択して導入します |
 | `sudo -v` が失敗する（共有サーバー） | ステップ 1 は `n` でスキップします。不足しているパッケージは最後のチェックで一覧表示されます |
 
-`./install.sh` 自体の実行には `git` と `curl`（`mise` の取得と LazyVim starter の clone）が必要です。加えて、`perl` は Codex 用の `~/.codex/AGENTS.md` 生成（`scripts/codex-agents.sh`）に、`python3` は [hiraku](../cli/hiraku.md) の実行にそれぞれ使用します。
+`./install.sh` 自体の実行には `git` と `curl`（`mise` の取得と LazyVim starter の clone）が必要です。加えて、`perl` は Codex 用の `~/.codex/AGENTS.md` 生成（`scripts/codex-agents.sh`）に使用します。
 
 ---
 
 ## 2. リポジトリの配置
 
-リポジトリは `ghq` の標準レイアウト（`~/ghq/github.com/<owner>/<repo>`）に配置します。clone と worktree を同じルートに集約するための構成です（詳細は [git-worktree.md 7 章](../git/git-worktree.md#7-集約派で揃える--gwq-と-herdr-を合わせる)）。
+リポジトリは `ghq` の標準レイアウト（`~/ghq/github.com/<owner>/<repo>`）に配置します。clone と worktree を同じルートに集約するための構成です（詳細は [git-worktree.md 7 章](../git/git-worktree.md#7-集約派で揃える--gwq-と-dev)）。
 
 ```bash
 # root 権限のある初期状態の Ubuntu で git / curl が入っていない場合のみ実行
@@ -108,7 +108,6 @@ worktree から実行するとシンボリックリンクの参照先が worktre
 | --- | --- | --- |
 | `base` | `packages/apt.txt` | `git` / `curl` / `xz-utils` / `locales` / `build-essential` / `python3` / `perl` など |
 | `office` | `packages/apt-office.txt` | LibreOffice と日本語フォント（pptx を PDF 化して見た目を確認する用途） |
-| `tex` | `packages/apt-tex.txt` | 日本語 LaTeX（→ [latexmk.md](../cli/latexmk.md)）。root 権限がない場合は `scripts/texlive.sh` を使用 |
 
 > **ロケールについて**: `install.sh system` はパッケージの導入のみを行い、`locale-gen` は自動実行しません。日本語ロケールが必要な場合は `sudo locale-gen ja_JP.UTF-8 en_US.UTF-8` を手動で実行してください。
 
@@ -156,17 +155,12 @@ exec bash         # fish へ自動で切り替わります
 ssh-add -l    # 手元の鍵一覧が表示されれば agent forwarding が有効
 ```
 
-SSH を再接続すると転送ソケット（`SSH_AUTH_SOCK`）のパスは毎回変わりますが、`home/.config/fish/config.fish` が最新のソケットを固定パス（`~/.ssh/ssh_auth_sock`）へリンクし直すため、`herdr` 内で開きっぱなしのペインでもそのまま SSH agent を使い続けられます。
-
 ---
 
 ## 6. トラブルシューティング
 
 ### `ssh-add -l` で `Error connecting to agent` が出る
 `ssh -A` を付け忘れているか、`~/.ssh/config` の `ForwardAgent yes` が対象ホストに適用されていません。また、サーバー側の `/etc/ssh/sshd_config` で `AllowAgentForwarding no` が設定されている場合もあるため、あわせて確認してください。
-
-### `herdr` の古いペインだけ SSH agent が効かない
-固定パスのシンボリックリンクが古いソケットを指しています。`herdr` の外で新しいシェルを 1 つ開くとリンクが更新されます（仕組みは `home/.config/fish/config.fish` の「SSH agent」節を参照してください）。
 
 ### `install.sh` が `worktree (...) から実行している` で止まる
 仕様です。本体のチェックアウトディレクトリから実行してください。テスト目的で worktree から試したい場合のみ `--force` を付けます（ただしシンボリックリンクと `DOTFILES_DIR` の参照先が worktree に変わるため、テスト後は本体から `./install.sh link` で戻してください）。
