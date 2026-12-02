@@ -1,52 +1,40 @@
-# GitHub との通信は https + gh の認証にする
+# GitHub 認証と SSH 鍵の運用方針
 
-GitHub との clone / fetch / push は **https** で行い、認証は `gh` に任せる。
-`home/.config/git/config` (→ `~/.config/git/config`) で `gh auth git-credential` を
-credential helper にしているので、マシンごとに 1 回 `gh auth login` すれば push まで通る。
+この dotfiles では、GitHub との通信（`clone` / `fetch` / `push`）に **HTTPS** を使用し、認証は `gh` CLI に任せる構成にしています。
 
-- **公開リポジトリ**は認証無しで clone できる。鍵も token も要らない。
-- **private リポジトリと push** は gh の token を使う。
-- **コミットへの署名 (gpg / ssh) はしない。**
-- **ssh 鍵** (1Password の agent) は、サーバーへの ssh ログインと agent forwarding にだけ使う。
-  GitHub との通信には使わない。
+`home/.config/git/config`（→ `~/.config/git/config`）で `gh auth git-credential` を credential helper に設定しているため、マシンごとに 1 回 `gh auth login` を実行するだけで `push` まで利用できます。
 
-`git config ghq.user` (`user.env` の `GITHUB_USER` から `./install.sh link` が
-`~/.config/git/local` に書き出す) も設定しているので、`ghq get <repo>` と owner を省略しても
-自分の owner 名で補完される。
+### 運用ルールのまとめ
 
-## なぜ ssh に一本化するのをやめたか
+- **公開リポジトリ**: 認証なしで `clone` できます（SSH 鍵もトークンも不要）。
+- **private リポジトリ・`push`**: `gh` CLI のトークンで認証します。
+- **コミット署名（GPG / SSH）**: 行いません。
+- **SSH 鍵（1Password SSH エージェント）**: サーバーへの SSH ログインと agent forwarding 専用として使用し、GitHub との通信には使いません。
 
-以前は `url."git@github.com:".insteadOf = https://github.com/` で、GitHub との通信を
-すべて ssh に書き換えていた。秘密鍵を 1Password に置けば Linux 側に鍵も token も置かずに済む、
-という理由だった。運用してみると、次の場面で処理が止まった。
+また、`user.env` の `GITHUB_USER` から `./install.sh link` が `~/.config/git/local` へ `ghq.user` を書き出すため、`ghq get <repo>` のように owner 名を省略しても自分のアカウントとして補完されます。
 
-- **agent の無い文脈で、公開リポジトリの clone まで失敗する。** GitHub の ssh は公開リポジトリでも
-  認証が要る。nvim の初回起動 (lazy.nvim がプラグインを clone)、`docker exec` で入ったコンテナ、
-  cron などで `Permission denied (publickey)` になる。
-- **鍵を使うたびに 1Password の確認が挟まる。** fetch や pull のたびに承認を待つことになる。
-- **回避策が積み上がる。** `GIT_CONFIG_GLOBAL=/dev/null` を付けて clone する、などの例外を
-  あちこちに書く必要があった。
+---
 
-https + gh なら、公開リポジトリは何もしなくても取れる。認証が要る操作だけ token を使う。
+## マシンごとの初回設定
 
-## マシンごとにやること
+`push` や private リポジトリへのアクセスが必要なマシンで、1 回だけ以下を実行してください。
 
 ```bash
 gh auth login --hostname github.com --git-protocol https
-gh auth status    # Logged in to github.com ... と出れば済み
+gh auth status    # "Logged in to github.com ..." と表示されれば完了
 ```
 
-`gh auth login` は対話式で、表示されたコードを手元のブラウザで入力する。
-GUI の無いサーバーでも、コードを手元で入力すればよい。
+`gh auth login` は対話形式で進み、表示されたワンタイムコードを手元のブラウザに入力して認証します。GUI のないリモートサーバーでも、手元のブラウザからそのまま認証できます。
 
-Docker のビルドや CI など対話できない場面では、環境変数で token を渡す。
-`gh` は `GH_TOKEN` / `GITHUB_TOKEN` があればそれを使う。
-値はファイルに書かず、1Password から渡す (→ [secrets/1password-direnv.md](../secrets/1password-direnv.md))。
+Docker ビルドや CI など対話操作ができない環境では、環境変数 `GH_TOKEN` または `GITHUB_TOKEN` を渡してください。トークンを平文ファイルに保存せず、1Password から渡す運用を推奨しています（→ [secrets/1password-direnv.md](../secrets/1password-direnv.md)）。
 
-## 既存の clone の remote が `git@github.com:` のままのとき
+---
 
-ssh の URL で clone したリポジトリは、remote が `git@github.com:...` のまま残る。
-agent があれば今まで通り動くが、無い環境では失敗するので https に直す。fish で ghq 配下をまとめて直す:
+## 既存の clone の remote URL が `git@github.com:` のままの場合
+
+過去に SSH URL で clone したリポジトリは、remote が `git@github.com:...` のまま残っています。SSH agent がない環境では通信に失敗するため、HTTPS URL へ変更してください。
+
+### `ghq` 配下のリポジトリを一括で変換する（fish）
 
 ```fish
 for r in (ghq list -p)
@@ -57,14 +45,31 @@ for r in (ghq list -p)
 end
 ```
 
-1 つだけなら `git remote set-url origin https://github.com/<owner>/<repo>.git`。
+### 個別に変換する
 
-## ssh 鍵 (サーバーへのログイン用)
+```bash
+git remote set-url origin https://github.com/<owner>/<repo>.git
+```
 
-鍵は 1Password の vault に 1 組だけ置き、サーバーへの ssh ログインに使う。
-マシンのタイプによって、agent への繋ぎ方だけが変わる。
+---
 
-| マシンのタイプ | やること |
+## SSH 鍵 (サーバーへのログイン用)
+
+サーバーログイン用の SSH 鍵は 1Password の vault に 1 組だけ保管し、マシンの役割に応じてエージェントへの接続方法を使い分けます。
+
+| マシンの種類 | 必要な設定 |
 | --- | --- |
-| 手元のマシン (GUI がある) | 1Password アプリを入れ、設定で「SSH エージェントを使用」を有効にする。手元のマシンの設定はこのリポジトリの対象外 |
-| リモートの Ubuntu (GUI 無し) | 1Password は入れない。さらに先のサーバーへ ssh するなら、手元から **agent forwarding** で持ち込む。リモートに秘密鍵は置かない (→ [setup/ubuntu.md 5 章](../setup/ubuntu.md#5-ssh-agent--鍵はリモートに置かない)) |
+| 手元のマシン（GUI あり） | 1Password デスクトップアプリを導入し、設定で「SSH エージェントを使用」を有効にします（手元のマシンの設定はこのリポジトリの対象外です） |
+| リモートの Ubuntu（GUI なし） | リモートに秘密鍵や 1Password アプリは置きません。さらに別のサーバーへ SSH する場合は、手元から **agent forwarding** で引き継ぎます（→ [setup/ubuntu.md 5 章](../setup/ubuntu.md#5-ssh-agent--鍵はリモートに置かない)） |
+
+---
+
+## なぜ SSH に一本化する方針をやめたのか
+
+以前は `url."git@github.com:".insteadOf = https://github.com/` を設定し、GitHub との通信をすべて SSH へ書き換えていました（秘密鍵を 1Password に集約すれば Linux 側に認証情報を置かずに済むため）。しかし、実際の運用では以下の課題がありました。
+
+- **SSH agent のない文脈で公開リポジトリの clone まで失敗する**: GitHub の SSH 通信は公開リポジトリでも認証が必要です。Neovim の初回起動時（`lazy.nvim` によるプラグイン取得）、`docker exec` で入ったコンテナ、cron などで `Permission denied (publickey)` が発生しました。
+- **操作のたびに 1Password の承認が挟まる**: `fetch` や `pull` のたびに手元で承認を待つ手間がかかりました。
+- **例外的な回避策が増える**: `GIT_CONFIG_GLOBAL=/dev/null` を付けて clone するなど、場当たり的な対処があちこちに必要になりました。
+
+HTTPS + `gh` であれば、公開リポジトリは認証なしで取得でき、認証が必要な操作だけ `gh` のトークンを使う自然な運用になります。

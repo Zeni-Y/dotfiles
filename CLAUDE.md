@@ -86,7 +86,7 @@ root が要るものは `packages/`**。
 | Neovim / LazyVim の責務分担 | [docs/editor/lazyvim.md](docs/editor/lazyvim.md) |
 | Ubuntu / 共有サーバーのセットアップ | [docs/setup/ubuntu.md](docs/setup/ubuntu.md) |
 | コンテナでのエラー / UID 不一致 | [docker/debug/README.md](docker/debug/README.md#よくあるエラーと対処) |
-| その他の既知の罠 | [README.md「既知のハマりどころ」](README.md#既知のハマりどころ) |
+| その他の既知の罠 | [README.md「7. よくあるトラブルと対処法」](README.md#7-よくあるトラブルと対処法) |
 | Nix 時代の設計と経緯 | [docs/archive/nix/](docs/archive/nix/) |
 
 ドキュメントを書くときの細則は `.claude/rules/docs.md` にある (該当ファイルを開いたときだけ読み込まれる)。
