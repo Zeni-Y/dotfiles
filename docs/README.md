@@ -41,7 +41,7 @@
 | root 権限のない共有サーバーで何が使えるか知りたい | [README.md「6. 仕組みとディレクトリ構成」](../README.md#6-仕組みとディレクトリ構成) |
 | `./install.sh` の日々の使い方 / どこに何を追加するか知りたい | [README.md「4. 日常の運用」](../README.md#4-日常の運用) / [「5. カスタマイズ方法」](../README.md#5-カスタマイズ方法どこに何を追加するか) |
 | ツールが設定ファイルを書き換えたときの対処を知りたい | [README.md「7. よくあるトラブルと対処法」](../README.md#7-よくあるトラブルと対処法) |
-| Nix 構成から現在の構成へ移行した理由を知りたい | [plans/nixless-mise-symlink-redesign.md](../plans/nixless-mise-symlink-redesign.md) |
+| Nix 構成から現在の構成へ移行した理由を知りたい | [archive/nix/nixless-mise-symlink-redesign.md](./archive/nix/nixless-mise-symlink-redesign.md) |
 | herdr app 接続時にリモート側で fish を起動する仕組みを知りたい | [terminal/herdr.md](./terminal/herdr.md) |
 | 複数の AI コーディングエージェントを並列に走らせたい | [git/git-worktree.md 8 章](./git/git-worktree.md#8-並列エージェント運用のレシピ) |
 | worktree の置き場所の考え方を知りたい（`ghq` との関係） | [git/git-worktree.md 5 章](./git/git-worktree.md#5-置き場所の設計--集約派と隔離派) |

@@ -8,7 +8,7 @@
 # **mise は「入れるとき」だけ使う。** install.sh tools が `mise install` の後、
 # 各ツールの実体を ~/.local/bin に symlink する。shims も `mise activate` も使わない。
 # どちらも実行のたび / プロンプトのたびに mise 本体 (180MB 級) を起動するため
-# (実測は plans/nixless-mise-symlink-redesign.md の追記)。
+# (実測は docs/archive/nix/nixless-mise-symlink-redesign.md の追記)。
 #
 # バージョンは基本 latest。更新は `mu` (= mise upgrade + install.sh tools)、確認は `mise outdated`。
 # 特定のツールだけ固定したくなったら、その行にバージョンを書く。

@@ -10,7 +10,7 @@
 1. **システムパッケージ（L0・root 権限が必要）**: コンパイラ・ロケール・`python3` などを `apt` で導入します。`sudo` が使えない共有サーバーでは、確認プロンプトで `n` を選んでスキップします。
 2. **CLI ツール・設定・生成物（L1〜L3・root 権限不要）**: `mise` による CLI ツール導入、`home/` から `~/` へのファイル単位シンボリックリンク、Git の個人設定生成を行います。
 
-層の分け方や設計の背景については、[README.md の「6. 仕組みとディレクトリ構成」](../../README.md#6-仕組みとディレクトリ構成) および [plans/nixless-mise-symlink-redesign.md](../../plans/nixless-mise-symlink-redesign.md) を参照してください。
+層の分け方や設計の背景については、[README.md の「6. 仕組みとディレクトリ構成」](../../README.md#6-仕組みとディレクトリ構成) および [docs/archive/nix/nixless-mise-symlink-redesign.md](../archive/nix/nixless-mise-symlink-redesign.md) を参照してください。
 
 ### SSH まわりの方針
 
