@@ -38,9 +38,10 @@
 | API キーやトークンを `.env` に平文で置きたくない | [secrets/1password-direnv.md](./secrets/1password-direnv.md) |
 | `use op` が空になる / 1Password セッションが切れる | [secrets/1password-direnv.md 7 章](./secrets/1password-direnv.md#7-トラブルシューティング) |
 | `git push` で認証が通らない / 別マシンでも同じ SSH 鍵を使いたい | [git/github-auth.md](./git/github-auth.md) |
-| root 権限のない共有サーバーで何が使えるか知りたい | [README.md「6. 仕組みとディレクトリ構成」](../README.md#6-仕組みとディレクトリ構成) |
-| `./install.sh` の日々の使い方 / どこに何を追加するか知りたい | [README.md「4. 日常の運用」](../README.md#4-日常の運用) / [「5. カスタマイズ方法」](../README.md#5-カスタマイズ方法どこに何を追加するか) |
-| ツールが設定ファイルを書き換えたときの対処を知りたい | [README.md「7. よくあるトラブルと対処法」](../README.md#7-よくあるトラブルと対処法) |
+| root 権限のない共有サーバーで何が使えるか知りたい | [README.md「5. 仕組みとディレクトリ構成」](../README.md#5-仕組みとディレクトリ構成) |
+| 普段のリポジトリ移動・開発や dotfiles 反映のライフサイクルを知りたい | [README.md「4. 日々の作業とライフサイクル」](../README.md#4-日々の作業とライフサイクル) |
+| どこに何を追加するか・変更種別ごとの運用コマンドを知りたい（Coding Agent 向け） | [CLAUDE.md](../CLAUDE.md) |
+| ツールが設定ファイルを書き換えたときの対処を知りたい | [README.md「6. よくあるトラブルと対処法」](../README.md#6-よくあるトラブルと対処法) |
 | Nix 構成から現在の構成へ移行した理由を知りたい | [archive/nix/nixless-mise-symlink-redesign.md](./archive/nix/nixless-mise-symlink-redesign.md) |
 | herdr app 接続時にリモート側で fish を起動する仕組みを知りたい | [terminal/herdr.md](./terminal/herdr.md) |
 | 複数の AI コーディングエージェントを並列に走らせたい | [git/git-worktree.md 8 章](./git/git-worktree.md#8-並列エージェント運用のレシピ) |

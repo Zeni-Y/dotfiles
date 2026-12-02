@@ -4,7 +4,10 @@ Linux（Ubuntu / Docker / **root 権限のない共有サーバー**）の開発
 
 管理者権限（`sudo`）が必要なパッケージと、不要なツール・設定ファイルを分離して管理しているため、root 権限のない共有サーバーでもそのまま導入できます。
 
-> **詳細ドキュメント**: 各ツールの使い方や個別ガイドは [docs/](docs/README.md) にまとめています。
+このリポジトリでは、**設定の追加・カスタマイズや日常の細かなメンテナンスは Coding Agent（Claude Code / Codex CLI / Antigravity CLI）に任せる前提**としています。この README には、人間が実際に行う**環境構築・認証・日々の開発ワークフローとライフサイクル**をまとめています。
+
+> - **Coding Agent 向けの編集・運用ガイド**: [CLAUDE.md](CLAUDE.md)（どこに何を追加するか・変更種別ごとの反映コマンド・検証手順）
+> - **詳細ドキュメント**: 各ツールの使い方や個別ガイドは [docs/](docs/README.md) にまとめています。
 
 ---
 
@@ -13,11 +16,10 @@ Linux（Ubuntu / Docker / **root 権限のない共有サーバー**）の開発
 1. [主な機能・含まれるツール](#1-主な機能含まれるツール)
 2. [初回セットアップ](#2-初回セットアップ)
 3. [セットアップ後の設定（任意）](#3-セットアップ後の設定任意)
-4. [日常の運用](#4-日常の運用)
-5. [カスタマイズ方法（どこに何を追加するか）](#5-カスタマイズ方法どこに何を追加するか)
-6. [仕組みとディレクトリ構成](#6-仕組みとディレクトリ構成)
-7. [よくあるトラブルと対処法](#7-よくあるトラブルと対処法)
-8. [詳細ドキュメント一覧](#8-詳細ドキュメント一覧)
+4. [日々の作業とライフサイクル](#4-日々の作業とライフサイクル)
+5. [仕組みとディレクトリ構成](#5-仕組みとディレクトリ構成)
+6. [よくあるトラブルと対処法](#6-よくあるトラブルと対処法)
+7. [詳細ドキュメント一覧](#7-詳細ドキュメント一覧)
 
 ---
 
@@ -109,45 +111,92 @@ exec bash
 
 ---
 
-## 4. 日常の運用
+## 4. 日々の作業とライフサイクル
 
-fish には運用コマンドの短縮入力（abbreviation）を用意しています。カッコ内が短縮入力です。
+普段の開発で人間が実際に行う操作と、環境全体のライフサイクルをまとめています。  
+設定ファイルの追加・変更やツールの追加といったカスタマイズ作業自体は Coding Agent に依頼する前提のため、編集手順の詳細は [CLAUDE.md](CLAUDE.md) に集約しています。
 
-| やりたいこと | コマンド（fish 短縮入力） |
-| --- | --- |
-| 既存の設定ファイルを修正する | リポジトリ内のファイルを編集するだけ（シンボリックリンクのため即反映。シェルや対象ツールを再起動してください） |
-| `home/` にファイルを追加・削除した | `./install.sh link`（`dfi link`）。`dfi` のみだと対話形式で全ステップを実行 |
-| `user.env` を編集した | `./install.sh link` |
-| `home/.config/mise/config.toml` にツールを追加した | `./install.sh tools` |
-| ツールを更新する / 古いツールを確認する | `mise upgrade && ./install.sh tools`（`mu` で両方実行） / 確認は `mise outdated`（`mo`） |
-| `mise` 本体を更新する | `mise self-update` |
-| システムパッケージ（`packages/`）を追加した | `./install.sh system` |
-| 環境の状態や不足を確認する | `./install.sh check`（`dfc`） |
-| 設定を以前の状態に戻す | `git log` / `git revert` を使用（世代ロールバック機能はありません） |
+### 4-1. リポジトリの取得と移動（`ghq` / `dev` / `gwq`）
 
----
+この環境では、リポジトリの clone（本体）も作業用の worktree も、すべて `~/ghq` 配下に並べて管理します。
 
-## 5. カスタマイズ方法（どこに何を追加するか）
+```text
+~/ghq/
+  github.com/<owner>/<repo>              ← リポジトリ本体（ghq get で配置）
+  github.com/<owner>/<repo>=<branch>     ← worktree（gwq add などで本体の隣に配置）
+```
 
-| 追加・変更したいもの | 編集する場所 | 反映コマンド |
+そのため、プロジェクト間の移動も worktree 間の移動も同じ感覚で行えます。
+
+```fish
+# 新しいリポジトリを ~/ghq 配下に clone する
+ghq get <owner>/<repo>
+
+# リポジトリ・worktree をあいまい検索して移動する（fzf が開きます）
+dev
+
+# キーワードで絞り込んで移動する（候補が 1 件なら即移動）
+dev dotfiles
+
+# 現在のリポジトリで worktree を作って移動する / 別 worktree へ移動する
+gwq add -b <branch>
+gwq cd
+```
+
+worktree の詳しい運用方法や片付け手順は [docs/git/git-worktree.md](docs/git/git-worktree.md) を参照してください。
+
+### 4-2. 開発と Coding Agent 運用のライフサイクル
+
+日々の開発は、**人間が本体のチェックアウト（`main`）で指示・レビューを行い、実作業は Coding Agent に任せる**サイクルで回します。
+
+1. **接続・移動**: 手元の herdr app（GUI）から開発マシンへ接続し、`dev` で対象リポジトリの本体へ移動します。
+2. **秘密情報の解放（必要なプロジェクトのみ）**: 1Password を使うリポジトリでは `opsi` でサインインします（初回のみ `direnv allow` を実行します）。
+3. **エージェントへ依頼**: Claude Code（`claude`）/ Codex CLI（`codex`）/ Antigravity CLI（`agy`）を起動し、実装や調査を依頼します。ファイルを編集する作業はエージェントが worktree とブランチを切って進めます。
+4. **確認・マージ**: 変更内容を確認し、PR をマージします（コミットからマージまでエージェントに任せることもできます）。
+5. **最新化**: 本体のチェックアウトで `git pull`（短縮入力 `gpl`）し、次の作業へ移ります。
+
+### 4-3. dotfiles の変更反映と複数マシン間のライフサイクル
+
+dotfiles 自体の設定変更やツール追加も Coding Agent に依頼して構いません。ただし、**実環境（`~/`）への `./install.sh` の適用とツール更新だけは、安全のため人間が実行する**ルールにしています（エージェントは仮の `HOME` で検証するのみです）。
+
+```text
+[1. エージェントへ依頼] ─→ [2. PR マージ] ─→ [3. 本体で git pull] ─→ [4. 必要時のみ反映コマンド]
+                                                                              │
+                                             別マシンでも 3〜4 を実行 ────────┘
+```
+
+1. **変更の依頼とマージ**: Coding Agent に設定追加・ツール変更を依頼し、PR をマージします。
+2. **本体の更新**: `dev dotfiles` で本体へ移動し、`git pull`（`gpl`）で取り込みます。
+3. **変更に応じた反映（必要なときだけ）**: エージェントがマージ後に実行すべきコマンドを案内します。
+   - **既存の設定ファイルを編集しただけ** → 操作不要（シンボリックリンク越しに即反映。シェルや対象ツールを再起動してください）
+   - **ファイルの追加・削除や `user.env` の変更** → `dfi link`
+   - **CLI ツールの追加・変更** → `dfi tools`
+   - **fish プラグインや Codex 向け指示（`AGENTS.md`）の更新** → `dfi post`
+   - **システムパッケージの追加（`sudo` あり環境のみ）** → `dfi system`
+4. **定期メンテナンス・別マシンへの同期**:
+   - ツールのバージョンを一括更新したいときは `mu`（`mise upgrade` + `./install.sh tools`）を実行します。
+   - 別のマシンや共有サーバーも同じ状態に揃えたいときは、そのマシンで `dev dotfiles` → `git pull` し、まとめて反映したい場合は `dfi`（対話形式）または該当サブコマンドを実行します。
+   - 環境の状態や不足を確認したいときは `dfc`（`./install.sh check`）を実行します。
+
+### 4-4. よく使うコマンド一覧
+
+人間が普段ターミナルでよく入力するコマンド・fish 短縮入力です（短縮入力の全一覧は `abbr --show` または [docs/shell/fish-abbr.md](docs/shell/fish-abbr.md)）。
+
+| 用途 | コマンド | 説明 |
 | --- | --- | --- |
-| root 不要で導入できる CLI ツール | `home/.config/mise/config.toml` | `./install.sh tools` |
-| root が必要なシステムパッケージ | `packages/apt.txt`（任意グループは `packages/apt-<group>.txt` を追加し、`install.sh` の `GROUP_DESC` に説明を記載） | `./install.sh system` |
-| ツールの設定ファイル | `home/.config/<tool>/...` | 新規追加時のみ `./install.sh link` |
-| fish の環境変数・PATH | `home/.config/fish/conf.d/00-dotfiles.fish`（bash 側は `home/.config/dotfiles/bashrc`） | シェル再起動 |
-| fish の短縮入力（abbreviation） | `home/.config/fish/conf.d/abbr.fish` | シェル再起動（または `source`） |
-| fish の関数 | `home/.config/fish/functions/<name>.fish` | 新規追加時のみ `./install.sh link` |
-| fish プラグイン | `home/.config/fish/fish_plugins` | `fisher update`（または `./install.sh post`） |
-| 個人情報（Git の名前・メールなど） | `user.env` | `./install.sh link` |
-| Claude Code / Codex 共通の指示 | `home/.claude/`（Codex 側へ新しいファイルを含める場合は `scripts/codex-agents.sh` にも追加） | Claude は新規追加時のみ `./install.sh link`、Codex は `./install.sh post` |
-
-### 基本ルール: ファイル単位でシンボリックリンクする
-
-`~/.config/fish/` や `~/.claude/` には、ツール自身が生成・更新するファイル（`fish_variables` / `settings.json` / `projects/` など）が同居します。ディレクトリごとリンクするとそれらがリポジトリに混ざってしまうため、**必ずファイル単位でシンボリックリンクを張る**設計にしています。
+| リポジトリ移動 | `dev` / `dev <keyword>` | `~/ghq` 配下のリポジトリ・worktree を fzf で検索して移動 |
+| リポジトリ取得 | `ghq get <owner>/<repo>` | `~/ghq` の標準レイアウトで clone |
+| worktree 作成 / 移動 | `gwq add -b <branch>` / `gwq cd` | 本体の隣に worktree を作成して移動 / 既存 worktree へ移動 |
+| dotfiles の反映 | `dfi` / `dfi link` / `dfi tools` / `dfi post` | `$DOTFILES_DIR/install.sh` の短縮入力 |
+| 環境の状態確認 | `dfc` | `$DOTFILES_DIR/install.sh check`（変更なしで不足・リンク切れを確認） |
+| ツールの一括更新 | `mu` | `mise upgrade` 実行後、`~/.local/bin` のリンクを張り直し |
+| 1Password サインイン | `opsi` | `op signin \| source`（`direnv` の `use op` を有効化） |
+| Git TUI | `lg` | `lazygit` を起動 |
+| 短縮入力の確認 | `abbr --show` | 登録されている fish の短縮入力を一覧表示 |
 
 ---
 
-## 6. 仕組みとディレクトリ構成
+## 5. 仕組みとディレクトリ構成
 
 ### 3 つの管理方式
 
@@ -199,7 +248,7 @@ root 権限のない環境では L0 をスキップして L1〜L3 だけを導�
 
 ---
 
-## 7. よくあるトラブルと対処法
+## 6. よくあるトラブルと対処法
 
 ### 既存の設定ファイルがある状態で `./install.sh` を実行したらどうなるか
 既存のファイルは上書きせず、`~/.local/share/dotfiles/backup/<日時>/` へ元の相対パスを保ったまま自動で退避します。また、`post` ステップでは `~/.config/fish/` 配下（`functions` / `conf.d` / `completions`）にある管理外ファイルも同じ場所へ退避します。中身を確認して不要であれば、日時ディレクトリごと削除して問題ありません。
@@ -246,7 +295,7 @@ rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
 | `claude` | 2.26 | RHEL 7 / CentOS 7 |
 | `nvim`（neovim-releases） / `uv` | 2.17 | ほぼなし |
 
-`bat` / `fd` / `ripgrep` / `eza` / `yazi` は既定だと glibc 版が選ばれるため、`home/.config/mise/config.toml` で Linux（x64）向けに musl 版を明示指定しています。新しいツールを追加した際は `readelf -lW <バイナリ> | rg INTERP` で動的リンクかどうかを確認し、musl 版があればそちらを選択してください。
+`bat` / `fd` / `ripgrep` / `eza` / `yazi` は既定だと glibc 版が選ばれるため、`home/.config/mise/config.toml` で Linux（x64）向けに musl 版を明示指定しており、古い環境でも動作します。
 
 ### 管理対象外のファイルについて
 `~/.claude/settings.json` や auto memory など、ツール自身が頻繁に書き換えるファイルは意図的に管理対象外としています。
@@ -255,9 +304,9 @@ rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
 
 ---
 
-## 8. 詳細ドキュメント一覧
+## 7. 詳細ドキュメント一覧
 
-すべてのドキュメントと目的別ガイドは [docs/README.md](docs/README.md) にまとめています。
+すべてのドキュメントと目的別ガイドは [docs/README.md](docs/README.md) にまとめています。Coding Agent 向けのリポジトリ構成・カスタマイズ・運用ルールは [CLAUDE.md](CLAUDE.md) を参照してください。
 
 | ドキュメント | 内容 |
 | --- | --- |
