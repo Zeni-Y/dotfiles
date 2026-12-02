@@ -60,26 +60,3 @@ command -q direnv; and direnv hook fish | source
 # ~/.config/gwq/config.toml を置いた後に install.sh post が生成しておく。
 # 毎回 `gwq completion fish | source` しないのは起動のたびに 20ms ほど掛かるため。
 test -r $HOME/.local/share/dotfiles/gwq.fish; and source $HOME/.local/share/dotfiles/gwq.fish
-
-# ─── SSH agent ───
-#
-# herdr のペインでも agent forwarding を生かす。
-# herdr サーバは起動時の環境変数を持ち続けるので、SSH を張り直すとペインの
-# SSH_AUTH_SOCK は消えた古いソケットを指したままになる (herdr に tmux の
-# update-environment 相当は無い)。そこで herdr の外のシェルが生きたソケットを
-# 固定パス ~/.ssh/ssh_auth_sock に張り直し、herdr の中は常にそこを見る。
-# HERDR_ENV で分けるのは、herdr 内のシェルが継承した古い値で上書きしないため。
-if set -q HERDR_ENV
-    set -gx SSH_AUTH_SOCK $HOME/.ssh/ssh_auth_sock
-else if test -S "$SSH_AUTH_SOCK"; and test "$SSH_AUTH_SOCK" != "$HOME/.ssh/ssh_auth_sock"
-    test -d $HOME/.ssh; or mkdir -m 700 $HOME/.ssh
-    ln -sf "$SSH_AUTH_SOCK" "$HOME/.ssh/ssh_auth_sock"
-end
-
-# ─── `herdr session attach/stop/delete <Tab>` でセッション名を補完する ───
-# herdr 同梱の補完はサブコマンド名しか知らず、<NAME> がファイル名補完に落ちる。
-# completions/herdr.fish に置かないのは、補完ファイルはコマンド名で先勝ち探索され、
-# 同梱補完が丸ごと隠れるため。complete の追加定義は同梱補完と共存する。
-complete -c herdr \
-    -n '__fish_seen_subcommand_from session; and __fish_seen_subcommand_from attach stop delete' \
-    -f -a '(__herdr_session_names)'

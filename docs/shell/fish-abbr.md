@@ -10,7 +10,7 @@ fish の設定はすべて `home/.config/fish/` にあり、`./install.sh link` 
 | --- | --- |
 | `~/.config/fish/conf.d/00-dotfiles.fish` | PATH (`~/.local/bin`。mise のツールもここへの symlink) と環境変数。対話・非対話の両方で効く |
 | `~/.config/fish/conf.d/abbr.fish` | 短縮入力 (この資料の 3 章) |
-| `~/.config/fish/config.fish` | alias・fzf / zoxide / direnv / gwq の統合・SSH agent |
+| `~/.config/fish/config.fish` | alias・fzf / zoxide / direnv / gwq の統合 |
 | `~/.config/fish/functions/*.fish` | `dev` / `ghq-path` などの関数 (4 章) |
 | `~/.config/fish/fish_plugins` | fisher で入れるプラグインの一覧 (`./install.sh post` が `fisher update`) |
 
@@ -49,7 +49,7 @@ herdr / gh / eza など) がありましたが、mise はバイナリを入れ�
 
 ```fish
 count (complete -C "git switch --")   # fish 内蔵の git 補完
-count (complete -C "herdr ")          # 0 なら herdr の補完は効いていない
+count (complete -C "gh ")             # 0 なら gh の補完は効いていない
 ```
 
 ### alias にも補完が引き継がれる
@@ -157,18 +157,6 @@ mise にツールを足したとき (`tools`) です。`dfi` だけだと段階�
 「ブランチを移る」と「ファイルを戻す」に分割された方が曖昧さが無いためです。
 hunk 単位の add や rebase の並べ替えのような込み入った操作は `lg` (lazygit) に任せます。
 
-### herdr
-
-| 短縮 | 展開 |
-| --- | --- |
-| `hd` | `herdr` |
-| `hdl` | `herdr session list` |
-| `hda` | `herdr session attach` |
-| `hdc` | `herdr config check` |
-
-`hdc` は設定を足したあとに不明キーが無いか確かめるためのもので、
-[herdr.md](../terminal/herdr.md) でも設定変更のたびに実行するよう書いています。
-
 ### 1Password
 
 | 短縮 | 展開 |
@@ -179,16 +167,6 @@ hunk 単位の add や rebase の並べ替えのような込み入った操作�
 
 `op signin` は `$SHELL` を見て fish 用の `set` コマンドを吐くので、`eval` ではなく
 `source` で読みます。`.env.op` の書式は [1password-direnv.md](../secrets/1password-direnv.md)。
-
-### LaTeX
-
-| 短縮 | 展開 |
-| --- | --- |
-| `lmk` | `latexmk` |
-| `lmkc` | `latexmk -c` (中間ファイルだけ消す) |
-
-`~/.latexmkrc` で platex ルートを既定にしているので、`-pdfdvi` のような
-オプションは付けていません ([latexmk.md](../cli/latexmk.md))。
 
 ---
 
@@ -202,7 +180,7 @@ abbr は「打った文字列を別の文字列に置き換える」だけなの
 
 | コマンド | できること | 定義場所 |
 | --- | --- | --- |
-| `dev [query]` | ghq 配下 (clone も worktree も) を fzf で選んで `cd`。herdr の中ならワークスペース名も追従する | `home/.config/fish/functions/dev.fish` |
+| `dev [query]` | ghq 配下 (clone も worktree も) を fzf で選んで `cd` | `home/.config/fish/functions/dev.fish` |
 | `ghq-path [query]` | 同じ一覧からパスだけを返す (`dev` の下請け。`ls (ghq-path)` のようにも使える) | `home/.config/fish/functions/ghq-path.fish` |
 | `gwq cd` / `gwq add` | **カレントリポジトリの** worktree 間を移動 / 作成して移動 | `./install.sh post` が生成する `~/.local/share/dotfiles/gwq.fish` |
 

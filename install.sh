@@ -64,7 +64,6 @@ confirm() {
 declare -A GROUP_DESC=(
     [base]="コンパイラ・ロケール・python3 など"
     [office]="任意: LibreOffice と日本語フォント。pptx の見た目を確かめる"
-    [tex]="任意: 日本語 LaTeX。root が無いなら scripts/texlive.sh"
 )
 
 step_system() {
@@ -425,7 +424,7 @@ link_tools() {
             cur=$(readlink "$dst" 2>/dev/null || true)
             [ "$cur" = "$exe" ] && continue
             # 張り替えてよいのは「mise の別の版を指す symlink」か「何も無い」ときだけ。
-            # hiraku (dotfiles の symlink) や手で置いたファイルは触らない。
+            # dotfiles の symlink や手で置いたファイルは触らない。
             # 例外は Claude Code 公式インストーラが置いた claude (~/.local/share/claude/versions/ を指す)。
             # 自動更新を止めている (DISABLE_AUTOUPDATER) ので、残すと古い版が mise の版より先に使われ続ける
             if [ -e "$dst" ] || [ -L "$dst" ]; then
@@ -577,14 +576,13 @@ step_check() {
     show "git" git
     show "curl" curl
     show "cc / make (ネイティブ拡張のビルド)" cc
-    show "python3 (hiraku)" python3
+    show "python3" python3
     show "perl (scripts/codex-agents.sh)" perl
     show "soffice (pptx の確認)" soffice "任意: ./install.sh system"
-    show "platex (日本語 LaTeX)" platex "任意: ./install.sh system か scripts/texlive.sh"
 
     log "CLI ツール (mise)"
     local c
-    for c in mise fish nvim herdr claude codex agy gh ghq gwq rg fd fzf direnv op pandoc; do
+    for c in mise fish nvim claude codex agy gh ghq gwq rg fd fzf direnv op; do
         show "$c" "$c"
     done
     show "node (LSP・npm のツール)" node "入らなかったなら libatomic1 が無い可能性 (./install.sh system)"

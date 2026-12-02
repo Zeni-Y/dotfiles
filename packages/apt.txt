@@ -21,6 +21,6 @@ pkg-config
 # それに依存する npm:bash-language-server / npm:pyright も入らない。
 libatomic1
 
-python3           # hiraku のサーバー
-perl              # scripts/codex-agents.sh・scripts/texlive.sh
+python3
+perl              # scripts/codex-agents.sh
 htop

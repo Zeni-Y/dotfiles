@@ -5,8 +5,8 @@
 といった、**同じリポジトリで同時に別のことをしたい**場面のための道具です。
 
 > このドキュメントは以下のバージョンで実際に動かして確認した挙動をもとに書いています。
-> git **2.55.0** / herdr **0.7.5** / ghq **1.10.1** / gwq **0.1.1** / Claude Code **2.1.222**
-> 一次情報は `git help worktree` / `herdr worktree --help` / `gwq --help` /
+> git **2.55.0** / ghq **1.10.1** / gwq **0.1.1** / Claude Code **2.1.222**
+> 一次情報は `git help worktree` / `gwq --help` /
 > <https://code.claude.com/docs/en/worktrees>。
 
 ---
@@ -18,8 +18,8 @@
 3. [共有されるもの・されないもの](#3-共有されるものされないもの)
 4. [ライフサイクル (素の git)](#4-ライフサイクル-素の-git)
 5. [置き場所の設計 — 集約派と隔離派](#5-置き場所の設計--集約派と隔離派)
-6. [作り方 4 つ — git / gwq / herdr / Claude Code](#6-作り方-4-つ--git--gwq--herdr--claude-code)
-7. [集約派で揃える — gwq と herdr を合わせる](#7-集約派で揃える--gwq-と-herdr-を合わせる)
+6. [作り方 3 つ — git / gwq / Claude Code](#6-作り方-3-つ--git--gwq--claude-code)
+7. [集約派で揃える — gwq と dev](#7-集約派で揃える--gwq-と-dev)
 8. [並列エージェント運用のレシピ](#8-並列エージェント運用のレシピ)
 9. [この構成 (install.sh / symlink / direnv) での注意](#9-この構成-installsh--symlink--direnv-での注意)
 10. [ハマりどころ](#10-ハマりどころ)
@@ -250,8 +250,7 @@ clone も worktree も同じ root に集約し、`ghq list | fzf` **一発でど
 ### 流儀 B: 隔離派 — `~/ghq` の外に追い出す
 
 worktree は「一時的な作業場」と割り切り、`ghq list` を **clone した本体だけ**に
-保つ考え方です。herdr の既定 (`~/.herdr/worktrees`) と
-Claude Code の既定 (`<repo>/.claude/worktrees/`) はどちらもこちら側です。
+保つ考え方です。Claude Code の既定 (`<repo>/.claude/worktrees/`) はこちら側です。
 
 | 良い点 | 悪い点 |
 | --- | --- |
@@ -266,7 +265,6 @@ Claude Code の既定 (`<repo>/.claude/worktrees/`) はどちらもこちら側�
 | `~/ghq/<host>/<owner>/<repo>=<branch>` (gwq) | 出る (**狙って**) | きれい | A 集約 |
 | `~/ghq/<repo>-feat` など無計画に GHQ_ROOT 直下 | 出る (**事故**) | きれい | ✗ |
 | `<repo>/.claude/worktrees/` (Claude Code 既定) | 出ない | **`.gitignore` 必須** | B 隔離 |
-| `~/.herdr/worktrees/` (herdr 既定) | 出ない | きれい | B 隔離 |
 
 ### どちらを選ぶか
 
@@ -277,7 +275,7 @@ Claude Code の既定 (`<repo>/.claude/worktrees/`) はどちらもこちら側�
 
 現実的には **両方を併用**します。人間が育てる作業は gwq で `~/ghq` に、
 エージェントの使い捨て作業は Claude Code の `.claude/worktrees/` に、
-という住み分けが素直です。詳しくは [7 章](#7-集約派で揃える--gwq-と-herdr-を合わせる)。
+という住み分けが素直です。詳しくは [7 章](#7-集約派で揃える--gwq-と-dev)。
 
 ### 隔離派を選ぶなら: グローバル gitignore に足しておく
 
@@ -297,19 +295,19 @@ Claude Code の既定 (`<repo>/.claude/worktrees/`) はどちらもこちら側�
 
 ---
 
-## 6. 作り方 4 つ — git / gwq / herdr / Claude Code
+## 6. 作り方 3 つ — git / gwq / Claude Code
 
 **置き場所とブランチ名の決まり方**が最大の差です。
 
-| | 素の `git worktree` | **gwq** | **herdr** | **Claude Code `--worktree`** |
-| --- | --- | --- | --- | --- |
-| 置き場所 | 自分で指定 | `basedir` + `naming.template` | `<directory>/<repo>/<branch>` | `<repo>/.claude/worktrees/<name>/` |
-| 置き場所の自由度 | 完全 | **テンプレートで完全に制御** | 親ディレクトリのみ | 固定 (hook で置換可) |
-| ブランチ名 | 自分で指定 | 自分で指定 | 自分で指定 | `worktree-<name>` (自動) |
-| 分岐元 | 自分で指定 | 自分で指定 | `--base <ref>` | `worktree.baseRef` (既定はリモート既定ブランチ) |
-| UI | なし | fzf | サイドバーに workspace | セッションが自動で入る |
-| 後片付け | 全部手動 | `gwq remove` | `herdr worktree remove` | 終了時に対話で提案 |
-| 流儀 | どちらでも | **A 集約** | B 隔離 | B 隔離 |
+| | 素の `git worktree` | **gwq** | **Claude Code `--worktree`** |
+| --- | --- | --- | --- |
+| 置き場所 | 自分で指定 | `basedir` + `naming.template` | `<repo>/.claude/worktrees/<name>/` |
+| 置き場所の自由度 | 完全 | **テンプレートで完全に制御** | 固定 (hook で置換可) |
+| ブランチ名 | 自分で指定 | 自分で指定 | `worktree-<name>` (自動) |
+| 分岐元 | 自分で指定 | 自分で指定 | `worktree.baseRef` (既定はリモート既定ブランチ) |
+| UI | なし | fzf | セッションが自動で入る |
+| 後片付け | 全部手動 | `gwq remove` | 終了時に対話で提案 |
+| 流儀 | どちらでも | **A 集約** | B 隔離 |
 
 ### 6-1. gwq — worktree を ghq っぽく管理する
 
@@ -328,45 +326,15 @@ Available Commands:
 
 設定は `home/.config/gwq/config.toml` (→ `~/.config/gwq/config.toml`)、fish のシェル統合は
 `./install.sh post` が生成します。
-設定の実測値は [7 章](#7-集約派で揃える--gwq-と-herdr-を合わせる)。
+設定の実測値は [7 章](#7-集約派で揃える--gwq-と-dev)。
 
-> `gwq tmux` は長時間処理用の tmux セッション管理ですが、この構成の
-> マルチプレクサは herdr なので使いません ([herdr.md](../terminal/herdr.md))。
+> `gwq tmux` は長時間処理用の tmux セッション管理ですが、この構成では手元の herdr app を使うため利用しません ([herdr.md](../terminal/herdr.md))。
 
 > Nix 版では nixpkgs の `gwq` (0.1.1) を使っていました。mise で入る版と、
 > この資料の実測 (0.1.1) との差は未確認です。補完は 7-3 の統合スクリプトに含まれるので、
 > 配布物に補完ファイルが同梱されているかどうかには依存しません。
 
-### 6-2. herdr から
-
-キーバインドは `prefix+Shift+g` (= `keys.new_worktree`)。
-worktree を切って、それ専用の workspace として開きます。
-`open_worktree` / `remove_worktree` は既定でキー未割り当てなので、
-使うなら `home/.config/herdr/config.toml` の `[keys]` に足します。
-
-CLI からも同じことができます (`--json` を付けると機械処理しやすい)。
-
-```bash
-herdr worktree list   --cwd ~/ghq/github.com/Zeni-Y/dotfiles --json
-herdr worktree create --cwd ~/ghq/github.com/Zeni-Y/dotfiles --branch feature/x --base main --focus
-herdr worktree open   --cwd ~/ghq/github.com/Zeni-Y/dotfiles --path <既存 worktree のパス>
-herdr worktree remove --workspace <workspace_id>   # --force で未コミットも消す
-```
-
-確認した挙動:
-
-- 既定のパスは `~/.herdr/worktrees/<repo 名>/<ブランチ名>`。
-  **リポジトリの外**なので、本体の `git status` を汚しません。
-- ブランチ名の `/` は `-` に潰されます
-  (`feature/deep/x` → `~/.herdr/worktrees/app/feature-deep-x`)。ディレクトリは入れ子になりません。
-- `herdr worktree remove` は **checkout を消すだけでブランチは残す**。
-  素の git と同じく `git branch -d` は自分でやる必要があります。
-- `--cwd <repo>` で対象リポジトリを指定すると、そのリポジトリの workspace が
-  無ければ herdr が**自動で 1 つ作ります**。使い終わったら
-  `herdr workspace close <workspace_id>` で閉じます
-  (`--workspace` オプションではなく**位置引数**です)。
-
-### 6-3. Claude Code から
+### 6-2. Claude Code から
 
 ```bash
 claude --worktree feature-auth     # -w でも可。名前を省くと自動生成名
@@ -404,10 +372,10 @@ claude --worktree "#1234"          # PR 番号から。# はクォート必須
 
 ---
 
-## 7. 集約派で揃える — gwq と herdr を合わせる
+## 7. 集約派で揃える — gwq と dev
 
 「clone も worktree も `~/ghq` に集約して fzf 一発で飛ぶ」流儀を、
-この環境で実現する手順です。**herdr も合わせられます** (方法は 7-4)。
+この環境で実現する手順です。
 
 ### 7-1. 前提: ghq の標準レイアウトであること (移行済み)
 
@@ -442,7 +410,7 @@ Nix 版ではリポジトリのパスが fish の abbr (`flakeDir`) に埋め込
 追随が要りました。今は `dfi` / `dfc` が `$DOTFILES_DIR` (`./install.sh link` が `install.sh` の
 置き場所から書き出す) に展開されるので、**リポジトリを動かしたら本体で
 `./install.sh link` を流し直すだけ**です (symlink の先も `DOTFILES_DIR` も新しい場所に張り替わる)。
-資料中のパス (`docs/terminal/herdr.md` の CLI の例など) は手で直します。
+資料中にハードコードされたパスがあれば手で直します。
 
 ghq の root は git-config でも指定できます (現状は `home/.config/fish/conf.d/00-dotfiles.fish` と
 `home/.config/dotfiles/bashrc` の `GHQ_ROOT`)。どちらか一方で十分です。
@@ -571,92 +539,15 @@ end
 
 cd $target
 or return 1
-
-if set -q HERDR_WORKSPACE_ID
-  herdr workspace rename $HERDR_WORKSPACE_ID (path basename $target) >/dev/null
-end
 ```
 
-元記事との差は 3 点です。
+元記事との差は **`exit` ではなく `return` を使うこと**です。fish の `exit` は関数ではなく**シェル自体**を終わらせます。元記事の `cd "${moveto}" || exit 1` をそのまま移植すると、fzf をキャンセルしただけでターミナルが閉じます。
 
-- **`exit` ではなく `return`**。fish の `exit` は関数ではなく**シェル自体**を
-  終わらせます。元記事の `cd "${moveto}" || exit 1` をそのまま移植すると、
-  fzf をキャンセルしただけでターミナルが閉じます。
-- **tmux ではなく herdr**。`herdr workspace rename <WORKSPACE_ID> <LABEL>` は
-  ワークスペース ID を**位置引数**で取るので、`$HERDR_WORKSPACE_ID` を渡します。
-  herdr のラベルはワークスペース作成時のリポジトリ名で決まるため、
-  同じワークスペースの中で `cd` しただけでは追従しません。
-- **`.` を `-` に潰さない**。元記事の `${repo_name//./-}` は tmux が
-  セッション名の `.` を嫌うための処理です。herdr のラベルは `.` をそのまま
-  受け付けます (実測)。ラベルは `<repo>=<branch>` の形になるので、
-  worktree に居るのか本体に居るのかがタブバーだけで分かります。
-
-### 7-4. herdr を集約派に合わせる
-
-**結論: 設定だけでは合いません。`--path` を使えば完全に合わせられます。**
-
-herdr の worktree 設定は `directory` **1 つだけ**です。
-
-```toml
-# [worktrees]
-# directory = "~/.herdr/worktrees"
-```
-
-命名テンプレートに相当するものは無く、パスの組み立ては
-**`<directory>/<repo 名>/<ブランチ名>` 固定**です (実測)。したがって:
-
-- `directory = "~/ghq"` にしても、できるのは `~/ghq/<repo 名>/<branch>` です。
-  `<repo 名>` はパスの末尾だけ (= `dotfiles`) なので host/owner の階層は付かず、
-  `~/ghq/dotfiles/feature-x` のような**本体から離れた場所**に散らばります。
-  しかもそれ自体が `ghq list` に `dotfiles/feature-x` として出ます。
-  集約派の狙い (本体の隣に並べる) がまるごと外れるので、
-  **`directory = "~/ghq"` は設定しないでください。**
-
-代わりに、herdr の worktree コマンドは `--path` で**置き場所を明示できます**。
-これで集約派のレイアウトを直接作れます (実測で確認)。
-
-```bash
-REPO=~/ghq/github.com/Zeni-Y/dotfiles
-
-# 集約派のパスに worktree を作って workspace として開く
-herdr worktree create --cwd $REPO --branch feature-x --base main \
-  --path "$REPO=feature-x" --focus
-
-# gwq が作った worktree を herdr の workspace として開く
-herdr worktree open --cwd $REPO --path "$REPO=feature-auth" --focus
-```
-
-`herdr worktree open --path` が効くのが重要で、これにより
-**作成と命名は gwq、UI と並列監視は herdr**、という分担が成立します。
-実際に gwq で作った `app=feature-auth` を開くと、herdr 側には
-`app=feature-auth` というラベルの workspace として並びます。
-
-```
-gwq add ─→ ~/ghq/github.com/owner/app=feature-auth ─→ herdr worktree open --path
-   (作成・命名・fzf)              (単一の root)            (workspace として監視)
-```
-
-残る制約が 1 つあります。**キーバインド `prefix+Shift+g` は `directory` 設定を使う**
-ので、集約派のパスにはなりません。キー一発で集約派の worktree を作りたいなら、
-ラッパーを用意して別のキーやコマンドに割り当てます。
-
-```fish
-function wt --description 'カレントのリポジトリに集約派レイアウトで worktree を作る'
-    set -l repo (git rev-parse --show-toplevel); or return
-    set -l branch $argv[1]
-    test -n "$branch"; or begin; echo "usage: wt <branch>"; return 1; end
-    herdr worktree create --cwd $repo --branch $branch --base main \
-        --path "$repo=$branch" --focus
-end
-```
-
-### 7-5. まとめ: 何をどこに置くか
+### 7-4. まとめ: 何をどこに置くか
 
 | 用途 | ツール | 置き場所 |
 | --- | --- | --- |
 | worktree を作る | `gwq add -b <branch>` (作成後そのまま移動) | `~/ghq/<host>/<owner>/<repo>=<branch>` |
-| それを herdr で監視する | `herdr worktree open --path` | 同上 |
-| キー一発で作って開く | `wt` ラッパー (7-4) | 同上 |
 | エージェントの使い捨て作業 | `claude --worktree` | `<repo>/.claude/worktrees/` |
 | 同じリポジトリの worktree 間を移動 | `gwq cd` | — |
 | リポジトリをまたいで移動 | `dev` (ghq + fzf) | — |
@@ -682,39 +573,14 @@ end
 3. **人間は本体の checkout に居続ける。** 指示とレビューはここから。
    worktree の中に入ってしまうと全体が見えなくなります。
 
-### 8-2. herdr で並べる (人間が見張る場合)
+### 8-2. herdr app のタブ / ペインで並べる (人間が見張る場合)
 
-herdr はサイドバーに workspace とエージェントの状態 (作業中 / 入力待ち / 完了) を
-並べて出せるので、**N 体の進捗を 1 画面で見る**用途に向いています。
-
-```bash
-REPO=~/ghq/github.com/Zeni-Y/dotfiles
-for b in feat-a feat-b feat-c; do
-  herdr worktree create --cwd $REPO --branch $b --base main \
-    --path "$REPO=$b" --no-focus
-done
-herdr workspace list --json | jq -r '.result.workspaces[] | "\(.workspace_id)\t\(.label)"'
-```
-
-各 workspace のペインでエージェントを起動し、CLI から流し込めます。
-
-```bash
-herdr agent start my-agent --kind claude --pane <pane_id>
-herdr agent prompt <target> "テストを直して" --wait --until idle --timeout 600000
-herdr agent list                       # 状態の一覧
-herdr agent wait <target> --until idle --timeout 900000
-herdr agent read <target>              # 出力を読む
-```
-
-状態表示を有効にするには統合の導入が必要です
-(`herdr integration install claude`)。ただし置き先の `~/.claude/hooks/` は
-リポジトリの管理外なので、恒久運用するなら `home/.claude/hooks/` に移して
-symlink で配ってください ([herdr.md 8 章](../terminal/herdr.md#8-cli-から操作する))。
+手元の **herdr app** でワークスペースやタブ / ペインを分け、各ペインで `gwq add -b <branch>` や `dev` を使って別々の worktree に入ってエージェントを動かします。
 
 ### 8-3. Claude Code に任せる (見張らない場合)
 
 ```bash
-# 別ターミナル / 別ペインでそれぞれ
+# 別タブ / 別ペインでそれぞれ
 claude --worktree fix-login
 claude --worktree add-tests
 ```
@@ -730,10 +596,9 @@ worktree を手で切らずに `isolation: worktree` を使う方が簡単です
 
 | 状況 | 選択 |
 | --- | --- |
-| 進捗を横目で見ながら複数走らせたい | **herdr** の worktree workspace |
+| 進捗を見ながら複数走らせたい / 人間が長く育てる | **gwq** (集約派) + **herdr app** のタブ / ペイン |
 | 投げっぱなしにして結果だけ受け取りたい | **`claude --worktree`** |
 | 1 セッション内で並列に作業させたい | サブエージェントの `isolation: worktree` |
-| 人間が長く育てる / 頻繁に行き来する | **gwq** (集約派) |
 
 ### 8-5. マージまでの流れ
 
@@ -840,11 +705,6 @@ mise の `mise.toml` (プロジェクトごと) に寄せる方針です (未確
   `.git` がファイルでも ghq はリポジトリとして数えます。
   集約派でやるなら `repo=branch` の命名まで含めて**意図的に**やること
   ([5 章](#5-置き場所の設計--集約派と隔離派))。
-- **herdr の `[worktrees] directory` を `~/ghq` にしてはいけない。**
-  パスは `<directory>/<repo 名>/<branch>` 固定で、`<repo 名>` は末尾の要素だけなので
-  `~/ghq/dotfiles/<branch>` という**本体から離れた場所**にでき、`ghq list` も汚します。
-  集約派に合わせるなら `directory` ではなく `--path` を使ってください
-  ([7-4](#7-4-herdr-を集約派に合わせる))。
 - **gwq の既定テンプレートは末尾が `/{{.Branch}}`。**
   そのまま `basedir` を `~/ghq` にすると本体の中に worktree が生えます。`=` に変えること。
 - **gwq 0.1.1 は `XDG_CONFIG_HOME` を見ない。**
@@ -863,7 +723,7 @@ mise の `mise.toml` (プロジェクトごと) に寄せる方針です (未確
   本体のチェックアウトで実行します ([9 章](#9-この構成-installsh--symlink--direnv-での注意))。
 - **`.claude/worktrees/` を ignore し忘れると本体の `git status` が壊滅する。**
   worktree のファイルが丸ごと未追跡として出ます。
-- **`git worktree remove` はブランチを消さない。** herdr の `worktree remove` も同じ。
+- **`git worktree remove` はブランチを消さない。**
   片付けたつもりでも `git branch` が育ち続けます。`git branch -d` まで含めて 1 セット。
 - **ディレクトリを `rm -rf` すると登録が残り、そのブランチが「使用中」のままになる。**
   `git worktree list` に `prunable` と出たら `git worktree prune` (`gwq prune` でも可)。
@@ -881,8 +741,6 @@ mise の `mise.toml` (プロジェクトごと) に寄せる方針です (未確
   CI やスクリプトで回すときは `git worktree remove` を明示的に呼んでください。
 - **`install.sh` はマシン全体に効く。** worktree で隔離されるのは
   ファイル編集だけです。並列エージェントには実行させないこと ([9 章](#9-この構成-installsh--symlink--direnv-での注意))。
-- **`herdr workspace close` は位置引数。** `--workspace w6` ではなく
-  `herdr workspace close w6` です (`worktree remove` の方は `--workspace` を取るので紛らわしい)。
 - **リポジトリを動かしたら symlink が全部切れる。**
   ghq の標準レイアウトへ移行するなどでチェックアウトの場所を変えたら、新しい場所から
   `./install.sh link` を流し直します ([7-1](#7-1-前提-ghq-の標準レイアウトであること-移行済み))。
@@ -896,8 +754,8 @@ mise の `mise.toml` (プロジェクトごと) に寄せる方針です (未確
 
 ## 関連ドキュメント
 
-- [herdr.md](../terminal/herdr.md) — workspace / ペイン操作と CLI (`herdr worktree` はその一部)
+- [herdr.md](../terminal/herdr.md) — herdr app (`herdr-core`) のリモート側設定
 - [fish-abbr.md](../shell/fish-abbr.md) — `dfi` / `dev` などの abbreviation と関数
 - [ref-tips.md](./ref-tips.md) — `wta` / `wtb` / `wtd` など worktree ラッパーの導入候補
-- 一次情報: `git help worktree` / `herdr worktree --help` / `gwq --help` /
+- 一次情報: `git help worktree` / `gwq --help` /
   <https://code.claude.com/docs/en/worktrees>

@@ -1,9 +1,0 @@
-# L0 tex: 日本語 LaTeX (platex + pbibtex + dvipdfmx) を latexmk で回す。
-# root が無い環境では scripts/texlive.sh (install-tl でホーム配下に入れる) を使う。
-# latexmk の既定 (platex ルート) は home/.latexmkrc。
-
-texlive-lang-japanese       # platex / pbibtex / mendex / 和文フォント
-texlive-latex-extra         # ulem など
-texlive-fonts-recommended
-texlive-science             # amsmath / amssymb
-latexmk

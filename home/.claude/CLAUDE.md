@@ -42,7 +42,7 @@
 - 検索は `rg` / `fd`。`grep -r` / `find` は使わない。
 - 対話シェルは **fish**。`&&` `||` `$()` は使えない (`; and` / `; or` / `()`)。
   シェルスクリプトを書くときは `#!/usr/bin/env bash` と明示する。
-- エディタは Neovim (LazyVim)、ターミナルマルチプレクサは herdr。
+- エディタは Neovim (LazyVim)、ターミナルは herdr app (GUI)。
 
 ## 書きもの
 
