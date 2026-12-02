@@ -160,7 +160,7 @@ fish には運用コマンドの短縮入力（abbreviation）を用意してい
 3. **apt パッケージ一覧（システム基盤・root 必要）**  
    コンパイラやロケールなど管理者権限が必要なパッケージだけを `packages/apt*.txt` に分離しています。
 
-> **移行の経緯**: 以前は Nix Flakes + Home Manager で管理していましたが、root 権限のない共有サーバーで使えない点や Docker での `nix-daemon` 管理の負担から、現在の構成へ移行しました。経緯と比較の詳細は [plans/nixless-mise-symlink-redesign.md](plans/nixless-mise-symlink-redesign.md) を参照してください。
+> **移行の経緯**: 以前は Nix Flakes + Home Manager で管理していましたが、root 権限のない共有サーバーで使えない点や Docker での `nix-daemon` 管理の負担から、現在の構成へ移行しました。経緯と比較の詳細は [docs/archive/nix/nixless-mise-symlink-redesign.md](docs/archive/nix/nixless-mise-symlink-redesign.md) を参照してください。
 
 ### 4 つの層（L0〜L3）の役割分担
 
@@ -194,8 +194,7 @@ root 権限のない環境では L0 をスキップして L1〜L3 だけを導�
 ├── docker/
 │   ├── working/               # 常駐開発コンテナ（apt + install.sh をイメージに組み込み）
 │   └── debug/                 # sudo なしユーザーで install.sh を検証するコンテナ
-├── docs/                      # 各ツール・トピック別の詳細ドキュメント
-└── plans/                     # 設計・移行計画の記録
+└── docs/                      # 各ツール・トピック別の詳細ドキュメント
 ```
 
 ---

@@ -126,7 +126,7 @@ Claude Code 本体は mise が入れます (`home/.config/mise/config.toml` の 
 ```
 CLAUDE.md                    # dotfiles 固有の方針
 .claude/rules/
-└── docs.md                  # paths: README.md, docs/**, docker/**, plans/**
+└── docs.md                  # paths: README.md, docs/**, docker/**
 ```
 
 ---

@@ -3,7 +3,7 @@
 `dotfiles` — Linux (Ubuntu / Docker / root の無い共有サーバー) のホームディレクトリを揃える dotfiles。
 以前は Nix + Home Manager 版の `dotfiles-nix` だった (2026-12 に改名)。
 root が要るもの (apt の一覧) と要らないもの (mise のツール・`home/` の symlink) を分け、
-その環境で入るものだけ入れる。CI もテストも無い。設計は `plans/nixless-mise-symlink-redesign.md`。
+その環境で入るものだけ入れる。CI もテストも無い。設計は `docs/archive/nix/nixless-mise-symlink-redesign.md`。
 
 worktree・ブランチ・コミット・PR の作法は全プロジェクト共通なので `~/.claude/CLAUDE.md` と
 `~/.claude/rules/` にある (**このリポジトリの `home/.claude/` がその配布元**)。
@@ -48,7 +48,6 @@ worktree・ブランチ・コミット・PR の作法は全プロジェクト共
 | `scripts/` | `codex-agents.sh` (`~/.codex/AGENTS.md` を生成) / `lib.sh` |
 | `docker/` | `working` (常駐開発) / `debug` (sudo の無いユーザーで試す箱) |
 | `docs/` | 補足資料。足したら README と `docs/README.md` の索引にも行を足す |
-| `plans/` | 実装前に書いた計画。作業後も消さない |
 | `ref/` | 他人の dotfiles (gitignore 済み・参照専用) |
 
 置き場所に迷ったら: **root 無しで入るツールは mise、設定ファイルは `home/` の該当パス、
