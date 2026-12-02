@@ -26,7 +26,7 @@
 
 ## 1. herdr の考え方
 
-tmux と同じく **サーバ / クライアント型**です。ターミナル (WezTerm など) を閉じても
+tmux と同じく **サーバ / クライアント型**です。手元のターミナルを閉じても
 サーバ側にセッションが残り、後から `herdr` で繋ぎ直せます。
 
 tmux との一番の違いは、**セッションの永続化・復元が本体機能**である点です。
@@ -35,7 +35,7 @@ tmux でいう `resurrect` / `continuum` 相当が組み込みなので、プラ
 検出してサイドバーに状態表示する、という方向に振った作りになっています。
 
 ```
-WezTerm (アウターターミナル)
+手元のターミナル (アウターターミナル)
 └── herdr クライアント        ← 表示と入力だけを担当。閉じても中身は死なない
       │  (Unix socket: ~/.config/herdr/herdr.sock)
       └── herdr サーバ         ← ペインの PTY・スクロールバック・レイアウトを保持
@@ -245,10 +245,10 @@ herdr pane current                               # 現在のペインの情報 (
 | `terminal.default_shell` | `"fish"` | PATH 引き。`~/.local/bin` (mise の fish への symlink がある) が PATH の先頭にあるので mise の fish が選ばれる。共有サーバで mise の fish が入らなかった場合はシステムの fish に落ちる |
 | `terminal.new_cwd` | `"follow"` | 新規ペイン / タブが元の cwd を引き継ぐ |
 | `keys.prefix` | `"ctrl+q"` | 既定の `ctrl+b` (fish の backward-char) とも `ctrl+t` (fzf) とも衝突しないキー |
-| `theme.name` | `"catppuccin"` | WezTerm (Catppuccin Mocha) と揃える |
+| `theme.name` | `"catppuccin"` | 手元のターミナルの配色 (Catppuccin Mocha) と揃える |
 | `session.resume_agents_on_restore` | `true` | サーバ再起動後にエージェントのセッションを再開 |
 | `ui.sidebar.agents.rows_by_agent.claude` | `[["state_icon","workspace","tab"], ["terminal_title_stripped"]]` | サイドバーの 2 行目に Claude の会話名を出す (下記) |
-| `experimental.kitty_graphics` | `true` | ペイン内で Kitty graphics protocol の画像を描く。外側の WezTerm 側にも `enable_kitty_graphics = true` (`home/.config/wezterm/wezterm.lua`) が要る |
+| `experimental.kitty_graphics` | `true` | ペイン内で Kitty graphics protocol の画像を描く。外側のターミナルも Kitty graphics に対応し、有効になっている必要がある (手元の設定はこのリポジトリの対象外) |
 
 ペイン移動や分割のキーは herdr 既定がすでに prefix-first の vi 風なので上書きしていません。
 
@@ -452,10 +452,8 @@ symlink させるのが筋です (hook の登録先の `~/.claude/settings.json`
 
   `Ctrl-r` (履歴)、`Ctrl-alt-f` / `Ctrl-alt-l` / `Ctrl-alt-s` (fzf.fish)、
   `Ctrl-t` (fzf のファイル挿入) はすべてそのまま使えます。
-  なお **WezTerm 側の leader が `Ctrl-w`** (`home/.config/wezterm/wezterm.lua`) である点は別の話として
-  残っています。leader に割り当てたキーバインドが 1 つも無くても WezTerm は
-  `Ctrl-w` を leader 起動として消費するため、ペインの中の Neovim で
+  なお手元のターミナルが `Ctrl-w` を leader などに使っていると、ペインの中の Neovim で
   ウィンドウ操作の `<C-w>` が効きません (LazyVim は `<C-h/j/k/l>` を用意しているので
-  移動は困りません)。気になるなら `home/.config/wezterm/wezterm.lua` の `config.leader` を変えてください。
+  移動は困りません)。
 - **ログの場所**: `~/.config/herdr/herdr.log` (加えて `herdr-client.log` /
   `herdr-server.log`)。挙動がおかしいときはここを見ます。

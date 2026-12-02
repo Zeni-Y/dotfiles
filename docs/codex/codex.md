@@ -66,7 +66,6 @@ codex logout
 ```
 
 ブラウザを開けないリモートホストでは `codex login --device-auth` があります (未確認)。
-WSL2 は Windows 側のブラウザが開くので通常の `codex login` で足ります (未確認)。
 
 API キーで入る場合は **stdin 経由**です。引数に書くと履歴に残るので使いません。
 
@@ -129,9 +128,8 @@ home/.claude/rules/git-worktree.md  ─┘
   何もしなくなる事故を防ぐためです。
 - `home/.claude/rules/` に**新しいファイルを足しても自動では連結されません**。
   常時載せたいルールなら `scripts/codex-agents.sh` の `files=(...)` にも足します。
-  `paths:` 付きの「該当ファイルを読んだときだけ」のルール (`rules/nix.md` がこれ) は、
-  常時載る AGENTS.md には重すぎるので足しません。`.nix` を Codex に触らせたいリポジトリでは、
-  そのリポジトリ側の `AGENTS.md` に書きます。
+  `paths:` 付きの「該当ファイルを読んだときだけ」のルールは、常時載る AGENTS.md には
+  重すぎるので足しません。そういうルールは、使うリポジトリ側の `AGENTS.md` に書きます。
 
 > `scripts/codex-agents.sh` を手で流して 167 行が出ること、HTML コメントが残らないこと、
 > `codex/<topic>` に置換されることは確認済み。
@@ -165,8 +163,6 @@ home/.claude/rules/git-worktree.md  ─┘
 - **`~/.codex/AGENTS.md` を直接編集しても、次の `./install.sh post` で上書きされる。**
   生成物です (退避もしない)。直すのは `home/.claude/` 側です。
   その場限りの指示はリポジトリの `AGENTS.md` に書きます。
-- **Nix 版から移行すると `~/.codex/AGENTS.md` が Nix store への symlink のまま残っている。**
-  `install.sh post` が消してから書き直すので、何もしなくてよい。
 - **ブランチの接頭辞は `codex/<topic>`** です (Claude Code は `claude/<topic>`)。
   共通ルール側の表記は `claude/<topic>` のままで、`scripts/codex-agents.sh` が置換しています。
   共通ルールに新しくブランチ名を書くときは、この表記を崩さないでください

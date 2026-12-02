@@ -46,7 +46,7 @@ end
 
 # ─── fzf ───
 # 黒背景で沈む要素 (件数表示・枠線・選択行) だけ明るくする。bg は指定しない。
-# WezTerm 側で背景を半透明にしているため、塗り潰すと fzf の範囲だけ透過が切れる。
+# 手元のターミナルが背景を半透明にしていると、塗り潰した fzf の範囲だけ透過が切れる。
 set -gx FZF_DEFAULT_OPTS "--height 40% --layout=reverse --border --color=info:#a6adc8,border:#7f849c,header:#a6adc8,bg+:#45475a,fg+:#cdd6f4"
 
 # 各ツール公式のシェル統合。fzf.fish プラグイン (conf.d) より後に読まれるので、
@@ -63,19 +63,12 @@ test -r $HOME/.local/share/dotfiles/gwq.fish; and source $HOME/.local/share/dotf
 
 # ─── SSH agent ───
 #
-# 1. WSL: 生きた agent (SSH 転送など) が無ければ Windows 側 agent の中継を使う。
-#    中継ソケットは ~/.config/systemd/user/wsl-ssh-agent-relay.service が作る。
-#    WSL 以外ではソケットが無いので何も起きない。
-if not test -S "$SSH_AUTH_SOCK"; and test -S $HOME/.ssh/agent.sock
-    set -gx SSH_AUTH_SOCK $HOME/.ssh/agent.sock
-end
-
-# 2. herdr のペインでも agent forwarding を生かす。
-#    herdr サーバは起動時の環境変数を持ち続けるので、SSH を張り直すとペインの
-#    SSH_AUTH_SOCK は消えた古いソケットを指したままになる (herdr に tmux の
-#    update-environment 相当は無い)。そこで herdr の外のシェルが生きたソケットを
-#    固定パス ~/.ssh/ssh_auth_sock に張り直し、herdr の中は常にそこを見る。
-#    HERDR_ENV で分けるのは、herdr 内のシェルが継承した古い値で上書きしないため。
+# herdr のペインでも agent forwarding を生かす。
+# herdr サーバは起動時の環境変数を持ち続けるので、SSH を張り直すとペインの
+# SSH_AUTH_SOCK は消えた古いソケットを指したままになる (herdr に tmux の
+# update-environment 相当は無い)。そこで herdr の外のシェルが生きたソケットを
+# 固定パス ~/.ssh/ssh_auth_sock に張り直し、herdr の中は常にそこを見る。
+# HERDR_ENV で分けるのは、herdr 内のシェルが継承した古い値で上書きしないため。
 if set -q HERDR_ENV
     set -gx SSH_AUTH_SOCK $HOME/.ssh/ssh_auth_sock
 else if test -S "$SSH_AUTH_SOCK"; and test "$SSH_AUTH_SOCK" != "$HOME/.ssh/ssh_auth_sock"

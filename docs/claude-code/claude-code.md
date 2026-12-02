@@ -70,7 +70,7 @@ Claude Code のセッションは毎回まっさらなコンテキストから�
 └── rules/
     ├── git-worktree.md   # 常に読まれる
     ├── git-workflow.md   # 常に読まれる
-    └── nix.md            # paths: に一致するファイルを読んだときだけ
+    └── <topic>.md        # paths: を書けば、一致するファイルを読んだときだけ
 ```
 
 frontmatter の `paths:` を書くと**そのグロブに一致するファイルを Claude が読んだときだけ**
@@ -87,8 +87,7 @@ paths:
 ...
 ```
 
-(このリポジトリの `.claude/rules/docs.md` の冒頭。user スコープの `rules/nix.md` も同じ形で、
-`paths:` に `**/*.nix` / `**/flake.lock` を書いて `.nix` を読んだときだけ載るようにしている。)
+(このリポジトリの `.claude/rules/docs.md` の冒頭。)
 
 `paths:` の無い rules は常に読まれるので、**分割自体はコンテキストの節約になりません**
 (整理のためのもの)。節約したいなら `paths:` を付けるか、そもそも書かないかです。
@@ -107,8 +106,7 @@ home/.claude/
 ├── CLAUDE.md             # → ~/.claude/CLAUDE.md
 └── rules/
     ├── git-worktree.md   # → ~/.claude/rules/git-worktree.md
-    ├── git-workflow.md   # → ~/.claude/rules/git-workflow.md
-    └── nix.md            # paths: **/*.nix (Nix を使う他のリポジトリ向け)
+    └── git-workflow.md   # → ~/.claude/rules/git-workflow.md
 ```
 
 ディレクトリごとではなくファイル単位で張るのは、`~/.claude/` には Claude Code 自身が書く
@@ -218,9 +216,6 @@ symlink 越しに書き込むか、実ファイルで置き換えるか)。
 - **`home/.claude/rules/` に Markdown を足しただけでは配られない。**
   symlink はファイル単位なので、本体のチェックアウトで `./install.sh link` が要ります。
   逆に `home/` から消したファイルの symlink は、次の `link` が掃除します。
-- **Nix 版から移行するとき `~/.claude/rules が symlink になっている` で止まる。**
-  Home Manager がディレクトリごと Nix store に張っていた名残です。
-  先に `home-manager uninstall` を実行します。
 - **`paths:` の無い rules は常時読み込まれる。** 「分ければ軽くなる」わけではありません。
 - **worktree では `.claude/settings.local.json` が付いてこない** (gitignore 済みのため)。
   `.claude/rules/` は git 管理下なので付いてきます。

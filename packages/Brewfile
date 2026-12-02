@@ -1,8 +1,0 @@
-# macOS で mise では入らないもの (GUI アプリとフォント)。scripts/system.sh が読む。
-# CLI ツールは Linux と同じく home/.config/mise/config.toml にある。
-
-cask "wezterm"
-
-# wezterm.lua が指定しているフォント
-cask "font-fira-code-nerd-font"
-cask "font-hack-nerd-font"

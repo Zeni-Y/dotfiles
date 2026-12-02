@@ -238,7 +238,7 @@ LocalForward を足す、という手間を無くすための仕組み。
 
 ## 7. 検討した代替案: ターミナル内プレビュー (Kitty graphics)
 
-2026-08-08 に検証した記録。herdr 0.7.5 + WezTerm の組み合わせで、
+2026-08-08 に検証した記録。herdr 0.7.5 + 手元のターミナル (Kitty graphics 対応) の組み合わせで、
 HTML を headless Chromium で画像化しペイン内に描画する案。
 **動くことは実証済みだが、静止画のためテキスト選択・コピーができず不採用**。
 リンクも踏めず、依存 (chromium + フォント数百 MB) も重い。
@@ -248,7 +248,7 @@ HTML を headless Chromium で画像化しペイン内に描画する案。
 前提の設定 (適用済み・無害なので残してある):
 
 - herdr: `experimental.kitty_graphics = true` (`home/.config/herdr/config.toml`)
-- WezTerm: `enable_kitty_graphics = true` (`home/.config/wezterm/wezterm.lua`、デフォルト false)
+- 手元のターミナル: Kitty graphics を有効にする (手元のマシンの設定で、このリポジトリでは配っていない)
 
 herdr 0.7.5 の Kitty graphics 実装の実測:
 
@@ -261,7 +261,7 @@ herdr 0.7.5 の Kitty graphics 実装の実測:
 
 - herdr は外側ターミナルの実セルサイズを知らないため、中継時に仮のセルサイズで
   スケールし、素朴に送ると**大きく粗く**表示される (herdr 無しの素の SSH なら綺麗)。
-- 回避策は成立する: 外側ターミナルの実セルサイズ (WezTerm で 17x37px) を herdr の外で
+- 回避策は成立する: 外側ターミナルの実セルサイズ (検証時は 17x37px) を herdr の外で
   CSI 16t で測って控えておき、**セル数 x 実セルサイズぴったりの解像度でレンダリングして
   `c=`/`r=` を明示**すれば、herdr 内でも等倍で綺麗に表示できる (実証済み)。
 - HTML → 画像化はフォントの無いヘッドレス環境だと文字が全部消える。
