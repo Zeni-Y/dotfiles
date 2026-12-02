@@ -54,7 +54,7 @@ API キー・トークン・DB のパスワードといった秘密情報を、*
 
 ### 3-1. op を入れる
 
-mise が Linux 版 / macOS 版の `op` を入れる (`home/.config/mise/config.toml` の
+mise が `op` を入れる (`home/.config/mise/config.toml` の
 `1password = "latest"`)。`./install.sh` の `tools` 手順に含まれているので、
 セットアップ ([setup/ubuntu.md](../setup/ubuntu.md) など) を済ませていれば入っている。
 **`install.sh` の実行は人間が本体のチェックアウトから**。
@@ -95,18 +95,6 @@ op read "op://Private/OpenAI/credential"
 ```
 
 値が 1 行返れば設定完了。
-
-### 3-4. (廃止) WSL で Windows Hello を使う
-
-Nix 版には、WSL から **Windows 側の op.exe を呼ぶ**ラッパを `op` として置き、
-Windows Hello で解錠する切り替え (`programs.onepassword.useWindowsCli`、既定で無効) があった。
-既定で使っていなかったので、mise + symlink の構成には**移植していない**。
-
-必要になったら、旧実装 (`git show 2bd5372:home/cli/onepassword.nix` の `windowsOp`。
-Nix 版の最後のコミット) を参考に、op.exe を探して引数を渡すだけのスクリプトを
-`home/.local/bin/op` として置けば同じことができる (未確認)。そのとき
-**`op run -- <Linux コマンド>` は使えない** (子プロセスが Windows 側で起動する) 点は変わらない。
-値を stdout に出すだけの `op read` / `op inject` — つまり `use op` — なら動く。
 
 ## 4. 使い方
 
@@ -232,8 +220,7 @@ op inject -i .env.op -o .env; and docker compose up; rm -f .env
   `.envrc` の評価自体は続くので変数が空のまま先に進む。`op signin` してから
   `direnv reload`。
 - **セッションは 30 分で切れる** (Linux 版でデスクトップアプリ連携が無い場合)。
-  切れたら `opsi` (= `op signin | source`) で開き直す。Nix 版にあった Windows 版中継は
-  移植していない (3-4 章)。
+  切れたら `opsi` (= `op signin | source`) で開き直す。
 - **改行を含む秘密 (SSH 秘密鍵や証明書) は `use op` では扱えない。** 1 行 1 値で
   対応付けているため。そういう値は `.envrc` に直接書く:
 

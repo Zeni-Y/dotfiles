@@ -1,25 +1,22 @@
 # dotfiles
 
-Linux (Ubuntu / WSL2 / Docker / **root の無い共有サーバー**) と macOS (Apple Silicon) の
-ホームディレクトリを、**root が要るもの・要らないものに分けて**揃える dotfiles です。
+Linux (Ubuntu / Docker / **root の無い共有サーバー**) のホームディレクトリを、
+**root が要るもの・要らないものに分けて**揃える dotfiles です。
 
 以前は Nix Flakes + Home Manager で管理していましたが、root の無い共有サーバーで使えないこと、
 Docker で nix-daemon の世話が要ることから、Nix をやめて次の 3 つに置き換えました
 (経緯と比較は [plans/nixless-mise-symlink-redesign.md](plans/nixless-mise-symlink-redesign.md))。
-リポジトリ名の `-nix` はその名残です。
 
 - **mise** — CLI ツールをビルド済みバイナリで入れ、実体を `~/.local/bin` に symlink する (root 不要)。
   mise は入れるときだけ動き、コマンドの実行時には挟まらない (shims / `mise activate` は使わない)
 - **symlink** — `home/` 以下を `~/` の同じ相対パスへファイル単位で張る (root 不要)
-- **apt / Homebrew の一覧** — root が要るものだけ。root がある環境で人間が入れる
+- **apt の一覧** — root が要るものだけ。root がある環境で人間が入れる
 
 > **補足資料は [docs/](docs/) にまとめています。**
 >
 > | ドキュメント | 内容 |
 > | --- | --- |
-> | [docs/setup/wsl2.md](docs/setup/wsl2.md) | Windows (WSL2) でのセットアップ手順・Docker との使い分け |
 > | [docs/setup/ubuntu.md](docs/setup/ubuntu.md) | リモートの Ubuntu / 共有サーバーでのセットアップ手順 |
-> | [docs/setup/macos.md](docs/setup/macos.md) | macOS (Apple Silicon) でのセットアップ手順・Linux との差分 |
 > | [docs/terminal/herdr.md](docs/terminal/herdr.md) | herdr の使い方 (タブ / ペイン / workspace)・キーバインド・設定の反映フロー |
 > | [docs/editor/lazyvim.md](docs/editor/lazyvim.md) | Neovim + LazyVim の使い方・dotfiles との責務分担・プラグインのライフサイクル |
 > | [docs/claude-code/claude-code.md](docs/claude-code/claude-code.md) | Claude Code の指示ファイル (CLAUDE.md / rules) の階層と配り方 |
@@ -35,10 +32,9 @@ Docker で nix-daemon の世話が要ることから、Nix をやめて次の 3 
 2. [層の分け方](#層の分け方)
 3. [ディレクトリ構成](#ディレクトリ構成)
 4. [初回セットアップ](#初回セットアップ)
-5. [Home Manager からの移行](#home-manager-からの移行)
-6. [日々の運用](#日々の運用)
-7. [どこに何を足すか](#どこに何を足すか)
-8. [既知のハマりどころ](#既知のハマりどころ)
+5. [日々の運用](#日々の運用)
+6. [どこに何を足すか](#どこに何を足すか)
+7. [既知のハマりどころ](#既知のハマりどころ)
 
 ---
 
@@ -46,9 +42,9 @@ Docker で nix-daemon の世話が要ることから、Nix をやめて次の 3 
 
 | トピック | 中身 |
 | --- | --- |
-| シェル | bash / zsh → fish への自動切替・fish プラグイン (autopair / sponge / fzf.fish / **pure** プロンプト、fisher で管理)・git / herdr / dotfiles の短縮入力 ([abbreviation](docs/shell/fish-abbr.md)) |
+| シェル | bash → fish への自動切替・fish プラグイン (autopair / sponge / fzf.fish / **pure** プロンプト、fisher で管理)・git / herdr / dotfiles の短縮入力 ([abbreviation](docs/shell/fish-abbr.md)) |
 | Git | rebase 既定・push.autoSetupRemote・GitHub とは https で通信し認証は gh の credential helper・コミット署名はしない ([docs/git/github-auth.md](docs/git/github-auth.md)) |
-| ターミナル | [herdr](https://herdr.dev/) (prefix `C-q`, セッション永続化, Catppuccin)・WezTerm (FiraCode Nerd Font, Catppuccin Mocha) |
+| ターミナル | [herdr](https://herdr.dev/) (prefix `C-q`, セッション永続化, Catppuccin)。手元のターミナルの設定は対象外 |
 | エディタ | Neovim + [LazyVim](https://www.lazyvim.org/) (初回に starter を取得・`~/.config/nvim` はユーザ管理) |
 | CLI ツール | bat / eza / fzf / zoxide / direnv / gh / op (1Password) / lazygit / ripgrep / fd / jq / yq / yazi / btop / uv |
 | リポジトリ / worktree | ghq + gwq — clone も worktree も `~/ghq` に集約。`dev` で fzf 移動、`gwq add` / `gwq cd` は現在のシェルごと移動する ([docs/git/git-worktree.md](docs/git/git-worktree.md)) |
@@ -62,21 +58,21 @@ Docker で nix-daemon の世話が要ることから、Nix をやめて次の 3 
 
 | 層 | 中身 | root | 置き場所 / 入れ方 |
 | --- | --- | --- | --- |
-| L0 システム | git・コンパイラ・ロケール・python3・socat・LibreOffice・日本語フォント | **要る** | `packages/apt*.txt` / `packages/Brewfile` → `scripts/system.sh` |
+| L0 システム | git・コンパイラ・ロケール・python3・LibreOffice・日本語フォント | **要る** | `packages/apt*.txt` → `./install.sh system` (sudo を使う。聞かれて y のときだけ入れる) |
 | L1 ツール | fish / neovim / herdr / claude / codex / agy など CLI 全般 | 要らない | `home/.config/mise/config.toml` → `./install.sh tools` (mise install + `~/.local/bin` へ symlink) |
-| L2 設定 | fish / git / herdr / wezterm / Claude の指示ファイルなど | 要らない | `home/` → `./install.sh link` (symlink) |
-| L3 生成物 | git の個人情報・Codex の AGENTS.md・fish プラグイン・gwq の fish 統合 | 要らない | `./install.sh env` / `./install.sh post` |
+| L2 設定 | fish / git / herdr / Claude の指示ファイルなど | 要らない | `home/` → `./install.sh link` (symlink) |
+| L3 生成物 | git の個人情報・Codex の AGENTS.md・fish プラグイン・gwq の fish 統合 | 要らない | `./install.sh link` / `./install.sh post` |
 
-**root の無い共有サーバーでは L1〜L3 だけを入れる。** 欠けたもの (L0) は `./install.sh check` が
-一覧で出す。L0 に依存する機能 (LibreOffice での確認、WSL の agent 中継) はその環境では使えないものとして諦める。
+`./install.sh` を引数無しで実行すると、L0 → L2 → L1 → L3 の順に**何をするかを見せて確認しながら**進む。
+**root の無い共有サーバーでは L0 の質問に n と答えて、L1〜L3 だけを入れる。** 欠けたもの (L0) は最後の確認が
+一覧で出す。L0 に依存する機能 (LibreOffice での確認など) はその環境では使えないものとして諦める。
 TeX Live だけは root 無しでも入れられるので `scripts/texlive.sh` を用意している。
 
-| 環境 | L0 | L1〜L3 |
-| --- | --- | --- |
-| Ubuntu / WSL2 (sudo あり) | `scripts/system.sh --apply` | `./install.sh` |
-| 共有サーバー (root 無し) | 管理者が入れたものを使う | `./install.sh` |
-| Docker ([docker/working](docker/working/README.md)) | Dockerfile の apt | Dockerfile の中で `./install.sh` |
-| macOS | `scripts/system.sh --apply` (Brewfile) | `./install.sh` |
+| 環境 | 実行するもの |
+| --- | --- |
+| Ubuntu (sudo あり) | `./install.sh` (L0 の質問に y) |
+| 共有サーバー (root 無し) | `./install.sh` (L0 は管理者が入れたものを使う) |
+| Docker ([docker/working](docker/working/README.md)) | Dockerfile が apt を入れ、`./install.sh` を確認無しで流す (端末が無いと L0 を飛ばして通す) |
 
 ---
 
@@ -90,16 +86,15 @@ TeX Live だけは root 無しでも入れられるので `scripts/texlive.sh` �
 │   ├── .config/
 │   │   ├── mise/config.toml   # L1 のツール一覧
 │   │   ├── fish/              # config.fish / conf.d / functions / fish_plugins
-│   │   ├── dotfiles/          # bashrc / zshrc (~/.bashrc 等から 1 行で読む)
-│   │   ├── git/ gh/ bat/ direnv/ gwq/ herdr/ herdr-core/ wezterm/ fontconfig/ systemd/
+│   │   ├── dotfiles/          # bashrc (~/.bashrc から 1 行で読む)
+│   │   ├── git/ gh/ bat/ direnv/ gwq/ herdr/ herdr-core/ fontconfig/
 │   │   └── nvim/lua/plugins/  # マシン間で揃えたい LazyVim の spec だけ
 │   ├── .claude/               # ~/.claude/CLAUDE.md と rules/ (全プロジェクト共通の指示)
-│   ├── .local/bin/            # 自作コマンド (hiraku / wsl-ssh-agent-relay)
+│   ├── .local/bin/            # 自作コマンド (hiraku)
 │   ├── .local/share/hiraku/   # hiraku の画面
 │   └── .latexmkrc
-├── packages/                  # L0: apt.txt / apt-office.txt / apt-tex.txt / Brewfile
+├── packages/                  # L0: apt.txt / apt-office.txt / apt-tex.txt
 ├── scripts/
-│   ├── system.sh              # L0 の不足を表示 (--apply で入れる。sudo を使う)
 │   ├── texlive.sh             # root 無しで TeX Live を ~/.local/texlive に入れる
 │   ├── codex-agents.sh        # ~/.codex/AGENTS.md を home/.claude/ から生成
 │   └── lib.sh
@@ -122,55 +117,34 @@ cd ~/ghq/github.com/Zeni-Y/dotfiles
 # 2. 個人情報を書き換える (自分のフォークなら)
 $EDITOR user.env
 
-# 3. L0: root が要るものの不足を確認する。root があるなら --apply で入れる
-./scripts/system.sh                 # 表示だけ
-./scripts/system.sh --apply         # sudo apt-get install / brew bundle
-./scripts/system.sh office tex      # 任意のグループ (LibreOffice / 日本語 LaTeX)
-
-# 4. L1〜L3: root 不要
-GITHUB_TOKEN=... ./install.sh       # token は任意 (下記)
-
-# 5. 新しいシェルを開く (bash / zsh から fish に切り替わる)
-```
-
-- 公開リポジトリなので clone に認証は要らない。push するマシンでは `gh auth login` を 1 回 (→ [docs/git/github-auth.md](docs/git/github-auth.md))。
-- `./install.sh tools` は mise がツールの版を GitHub API で引く。未認証だと 1 時間 60 回までで、
-  初回に足りなくなることがある。`gh` にログイン済みなら自動でその token を使う。
-- mise 本体は `install.sh` に書いた版を GitHub Releases から取り、`SHASUMS256.txt` と照合して
-  `~/.local/bin/mise` に置く (`curl | sh` はしない)。
-- 何が入って何が欠けたかは最後の `check` が表示する。
-
-> **未確認**: この構成への移行作業では、`link` / `rc` / `env` / `check` を仮の HOME で動かして確かめた。
-> `tools` (mise によるツールの導入)、`post`、Docker イメージのビルド、macOS での動作はまだ実機で試していない。
-
----
-
-## Home Manager からの移行
-
-各マシンで 1 回、人間が行う。
-
-```bash
-cd ~/ghq/github.com/Zeni-Y/dotfiles
-git switch main && git pull
-
-# 1. Home Manager の symlink と世代を外す。
-#    外さないと ~/.claude/rules などが Nix store を指したまま残り、install.sh link が止まる
-home-manager uninstall
-
-# 2. L0 と L1〜L3
-./scripts/system.sh
+# 3. 対話式で入れる。段階ごとに何をするかが出るので、y / n で答えて進む
 ./install.sh
 
-# 3. (任意) 動作を確かめてから Nix 本体を消す
-/nix/nix-installer uninstall
+# 4. 新しいシェルを開く (bash から fish に切り替わる)
+exec bash
 ```
 
-- `home-manager uninstall` は Home Manager が作った `~/.bashrc` / `~/.profile` (macOS は `~/.zshrc` / `~/.zprofile`) も消す。
-  `./install.sh rc` は `~/.bashrc` が無ければ `/etc/skel` から作り直し、ログインシェルから `~/.bashrc` が読まれるようにする。
-  Home Manager 導入前の自前の設定が `*.backup` に残っていれば、必要な行を手で戻す。
-- 既に実ファイルがある場所に symlink を張るときは `~/.local/share/dotfiles/backup/<日時>/` に元の相対パスのまま退避する。
-  `~/.config/fish/` の functions / conf.d / completions にある管理外のファイル (古いプラグインのコピーや
-  chezmoi 時代の関数) も同じ場所に退避する。中身を確かめたら日時のディレクトリごと消してよい。
+`./install.sh` は次の順に進む (確認無しで通すなら `./install.sh -y`。そのとき 1 は飛ばす)。
+
+| 段階 | やること | 既定 |
+| --- | --- | --- |
+| 1. システムパッケージ | `packages/apt*.txt` の不足を表示し、グループ (base / office / tex) ごとに sudo apt で入れるか聞く | n |
+| 2. 設定ファイル | `home/` を `~/` に symlink・`~/.bashrc` に 1 行・`user.env` から git の個人情報 | Y |
+| 3. CLI ツール | mise を入れてツールを入れる。終わったら GitHub にログインするか聞く | Y |
+| 4. fish プラグインなど | fisher・gwq の fish 統合・LazyVim starter・`~/.codex/AGENTS.md` | Y |
+| (最後) 確認 | 足りないものと、張られていない symlink を表示する | — |
+
+- 公開リポジトリなので clone に認証は要らない。push するマシンでは GitHub へのログインが要る
+  (3 の後に聞かれる。→ [docs/git/github-auth.md](docs/git/github-auth.md))。
+- 3 では mise がツールの版を GitHub API で引く。未認証だと 1 時間 60 回までで、
+  初回に足りなくなることがある。そのとき 3 の後でログインすると、落ちたツールを入れ直す。
+  `gh` にログイン済みなら最初からその token を使う。
+- mise 本体は `install.sh` に書いた版を GitHub Releases から取り、`SHASUMS256.txt` と照合して
+  `~/.local/bin/mise` に置く (`curl | sh` はしない)。
+- 段階は名前で個別にも呼べる (`./install.sh link` など。段階の確認はしない)。日々の運用は下の表。
+
+> **未確認**: `system` / `link` / `check` と対話の流れは仮の HOME で動かして確かめた。
+> `tools` (mise によるツールの導入)、`post`、Docker イメージのビルドは、対話式にしてからは試していない。
 
 ---
 
@@ -179,12 +153,13 @@ home-manager uninstall
 | やりたいこと | コマンド (fish の abbr) |
 | --- | --- |
 | 設定ファイルを直す | リポジトリ側を編集するだけ。symlink なので**即反映** (新しいシェル / ツールの再起動) |
-| `home/` にファイルを足した・消した | `./install.sh link` (`dfi link`) |
+| `home/` にファイルを足した・消した | `./install.sh link` (`dfi link`)。`dfi` だけなら対話式で全部 |
 | ツールを足した (`config.toml`) | `./install.sh tools` か `mise install` |
 | ツールを更新する | `mise upgrade` → `./install.sh tools` (`mu` が両方やる)・確認は `mise outdated` (`mo`) |
 | mise 本体を更新する | `mise self-update` |
-| `user.env` を直した | `./install.sh env` |
+| `user.env` を直した | `./install.sh link` |
 | 状態を確かめる | `./install.sh check` (`dfc`) |
+| root が要るものを足した (`packages/`) | `./install.sh system` |
 | 設定を戻す | `git log` / `git revert` (世代のロールバックは無い) |
 
 ---
@@ -194,9 +169,9 @@ home-manager uninstall
 | 種類 | 置き場所 |
 | --- | --- |
 | root 無しで入る CLI ツール | `home/.config/mise/config.toml` |
-| root が要るもの | `packages/apt.txt` (任意のものは `apt-<group>.txt` + `scripts/system.sh` のグループ) / `packages/Brewfile` |
+| root が要るもの | `packages/apt.txt` (任意のものは `apt-<group>.txt` を置くとグループになる。説明は `install.sh` の `GROUP_DESC`) |
 | ツールの設定ファイル | `home/.config/<tool>/...` (置いて `./install.sh link`) |
-| fish の環境変数・PATH | `home/.config/fish/conf.d/00-dotfiles.fish` (bash / zsh 側は `home/.config/dotfiles/{bashrc,zshrc}`) |
+| fish の環境変数・PATH | `home/.config/fish/conf.d/00-dotfiles.fish` (bash 側は `home/.config/dotfiles/bashrc`) |
 | fish の短縮入力 | `home/.config/fish/conf.d/abbr.fish` |
 | fish の関数 | `home/.config/fish/functions/<name>.fish` |
 | fish プラグイン | `home/.config/fish/fish_plugins` → `fisher update` |
@@ -215,6 +190,10 @@ home-manager uninstall
   `fisher install`、`gh config set` などは `home/` のファイルを直接書き換える。`git status` に差分が出たら
   残すか戻すかを決める。逆に、ツールが「消して作り直す」書き方をすると symlink が実ファイルに置き換わる。
   `./install.sh check` が「張られていない」と出すので、中身を確かめて `./install.sh link` で張り直す。
+- **既に実ファイルがある場所には、退避してから symlink を張る。** 退避先は
+  `~/.local/share/dotfiles/backup/<日時>/` (元の相対パスのまま)。`~/.config/fish/` の functions / conf.d /
+  completions にある管理外のファイル (古いプラグインのコピーなど) も `post` が同じ場所に退避する。
+  中身を確かめたら日時のディレクトリごと消してよい。
 - **worktree から `./install.sh link` / `env` は実行できない。** symlink の先が worktree になり、
   worktree を消した瞬間に全部切れるため。試すだけなら `HOME=$(mktemp -d) ./install.sh --force link`。
 - **`ssh <host> <command>` (非対話) では mise のツールが PATH に無い。** Ubuntu の `~/.bashrc` は
@@ -251,6 +230,5 @@ Docker コンテナ固有のトラブルは
 
 ## 参考
 
-- 元になった dotfiles: <https://github.com/Zeni-Y/dotfiles>
 - mise: <https://mise.jdx.dev/>
 - fisher: <https://github.com/jorgebucaran/fisher>

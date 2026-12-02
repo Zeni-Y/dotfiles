@@ -9,7 +9,7 @@ TeX Live は大きく (数 GB)、mise では入りません。root の有無で�
 
 | 環境 | 入れ方 | 入る場所 | 版 |
 | --- | --- | --- | --- |
-| root あり (Ubuntu / WSL) | `./scripts/system.sh --apply tex` (L0。`packages/apt-tex.txt` を apt で入れる。人間が実行) | `/usr/bin` | ディストリのリリースに紐づく (Ubuntu 24.04 なら TeX Live 2023) |
+| root あり (Ubuntu) | `./install.sh system` (L0。`packages/apt-tex.txt` を apt で入れる。人間が実行) | `/usr/bin` | ディストリのリリースに紐づく (Ubuntu 24.04 なら TeX Live 2023) |
 | root 無し (共有サーバ) | `./scripts/texlive.sh` (TeX Live 公式の `install-tl` をホーム配下に) | `~/.local/texlive` | 実行した時点の最新年 |
 
 apt 版は手軽な代わりに古くなります。`scripts/texlive.sh` は root も要らず新しい年が入りますが、
@@ -17,11 +17,8 @@ apt 版は手軽な代わりに古くなります。`scripts/texlive.sh` は roo
 (TeX Live の流儀)。
 
 `~/.local/texlive/bin/*` は `home/.config/fish/conf.d/00-dotfiles.fish` と
-`home/.config/dotfiles/bashrc` (macOS は `zshrc`) が PATH の**末尾**に足すので、
+`home/.config/dotfiles/bashrc` が PATH の**末尾**に足すので、
 両方入っていれば apt 版が先に見つかります。
-
-macOS では `scripts/system.sh` の `tex` グループは無視されます。`scripts/texlive.sh` が
-macOS で通るかは未確認です。
 
 Nix 版では nixpkgs の texlive を `flake.lock` で固定していて、どのマシンにも
 同じ年 (2025) が入っていました。その厳密さは手放しています。
@@ -119,7 +116,7 @@ $bibtex = 'upbibtex %O %B';
 | ビルドが途中で止まったまま返らない | `-interaction=nonstopmode` が効いていない (プロジェクト側で `$latex` を上書きしている) |
 | `Latexmk: Bst file not found in search path: jplain.bst` | 無視してよい。`jplain.bst` は `pbibtex/bst/` にあり `kpsewhich -progname=pbibtex` でしか引けないため、latexmk の依存追跡が見失うだけ。pbibtex 自身は見つけている |
 
-apt 版でパッケージを足したら `./scripts/system.sh --apply tex` を人間が実行します。
+apt 版でパッケージを足したら `./install.sh system` を人間が実行します。
 
 ## 7. 確認済みの動作
 

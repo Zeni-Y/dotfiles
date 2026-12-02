@@ -125,15 +125,15 @@ alias のままにしています (毎回 `eza --icons` と展開されても嬉
 | `mu` | `mise upgrade; and $DOTFILES_DIR/install.sh tools` (上げた版へ symlink を張り直すまで) |
 | `mo` | `mise outdated` |
 
-`$DOTFILES_DIR` は `./install.sh env` が `~/.config/dotfiles/env` に書き出す
+`$DOTFILES_DIR` は `./install.sh link` が `~/.config/dotfiles/env` に書き出す
 **本体のチェックアウト**のパスです (`install.sh` は worktree からの実行を拒否するので、
 worktree を指すことはありません)。展開後も変数のまま残り、実行時に展開されるので、
 どのディレクトリからでも打てます。
 
 設定ファイルは symlink なので、**編集しただけなら何も打つ必要はありません**。
 `dfi` が要るのは `home/` にファイルを足した / 消したとき (`link`) と、
-mise にツールを足したとき (`tools`) です。`install.sh` は何度実行してもよく、
-`dfi` を展開してから `link` や `tools` を書き足せば手順を絞れます
+mise にツールを足したとき (`tools`) です。`dfi` だけだと段階ごとに確認しながら全部を回し、
+展開してから `link` や `tools` を書き足せば、その段階だけを確認無しで流せます
 (abbr が alias より扱いやすい典型例)。
 
 ### git

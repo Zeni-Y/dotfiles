@@ -16,7 +16,7 @@ for d in $HOME/.local/texlive/bin/*
     fish_add_path --global --append $d
 end
 
-# install.sh env が user.env から生成する (DOTFILES_DIR / WINDOWS_USER)
+# install.sh env が user.env から生成する (DOTFILES_DIR)
 test -r $HOME/.config/dotfiles/env; and source $HOME/.config/dotfiles/env
 
 set -gx EDITOR nvim

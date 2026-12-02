@@ -8,9 +8,7 @@
 
 | 系統 | ファイル | 内容 |
 | --- | --- | --- |
-| [setup/](./setup/) | [wsl2.md](./setup/wsl2.md) | Windows (WSL2) でのセットアップ手順・1Password ssh-agent 連携・WSL 固有のハマりどころ |
-| | [ubuntu.md](./setup/ubuntu.md) | リモート接続先の Ubuntu / root の無い共有サーバーでのセットアップ手順・SSH agent forwarding の扱い |
-| | [macos.md](./setup/macos.md) | macOS (Apple Silicon) でのセットアップ手順・zsh から fish への乗り換え・Linux との差分 |
+| [setup/](./setup/) | [ubuntu.md](./setup/ubuntu.md) | リモート接続先の Ubuntu / root の無い共有サーバーでのセットアップ手順・SSH agent forwarding の扱い |
 | [shell/](./shell/) | [fish-abbr.md](./shell/fish-abbr.md) | fish の補完がどこから来ているか・短縮入力 (abbreviation) の一覧と足し方 |
 | | [ref-tips.md](./shell/ref-tips.md) | fish の abbr / functions / key bindings の導入候補 |
 | [git/](./git/) | [git-worktree.md](./git/git-worktree.md) | git worktree のライフサイクル・ghq / herdr / Claude Code との住み分け・並列エージェント運用 |
@@ -35,15 +33,11 @@
 | 知りたいこと | 見る場所 |
 | --- | --- |
 | 導入したい / 環境を作り直したい | [README.md](../README.md) |
-| Windows 上に環境を作りたい | [setup/wsl2.md](./setup/wsl2.md) |
 | リモートの Ubuntu に環境を作りたい | [setup/ubuntu.md](./setup/ubuntu.md) |
-| Mac に環境を作りたい / Mac で何が置き換わるか | [setup/macos.md](./setup/macos.md) |
-| 再起動後もパスフレーズ無しで ssh したい (1Password) | [setup/wsl2.md 7-4 章](./setup/wsl2.md#74-ssh-agent-を-windows-側に一本化する-任意) |
+| リモートでさらに先のサーバーへ ssh したい (鍵を置かずに) | [setup/ubuntu.md 5 章](./setup/ubuntu.md#5-ssh-agent--鍵はリモートに置かない) |
 | API キーやトークンを .env に平文で置きたくない | [secrets/1password-direnv.md](./secrets/1password-direnv.md) |
 | `use op` が空になる / セッションが切れる | [secrets/1password-direnv.md 7 章](./secrets/1password-direnv.md#7-ハマりどころ) |
 | push で認証が通らない / 別のマシンでも同じ ssh 鍵を使いたい | [git/github-auth.md](./git/github-auth.md) |
-| WSL で systemd が要るのはなぜか | [setup/wsl2.md 3 章](./setup/wsl2.md#3-systemd-を有効化する) |
-| WezTerm の設定が Windows で効かない | [setup/wsl2.md 7 章](./setup/wsl2.md#72-ターミナル) |
 | root の無い共有サーバーで何が使えるか | [README.md「層の分け方」](../README.md#層の分け方) |
 | `./install.sh` が何をしているのか / どこに何を足すか | [README.md「日々の運用」](../README.md#日々の運用) / [「どこに何を足すか」](../README.md#どこに何を足すか) |
 | ツールが書き換えた設定ファイルの扱い | [README.md「既知のハマりどころ」](../README.md#既知のハマりどころ) |
@@ -77,7 +71,7 @@
 ありそうな設定・tips を網羅的に抽出したチェックリストです。系統ごとのディレクトリに
 `ref-tips*.md` として置いてあります。
 
-> 抽出した時点の本リポジトリは Nix + Home Manager 構成で、対象は Linux だけだったため、
+> 抽出した時点の本リポジトリは Nix + Home Manager 構成でした。対象は Linux だけなので、
 > macOS 専用の項目 (Karabiner / Homebrew Cask / `defaults write` など) は候補から外しています。
 > 各項目の「実装メモ」にある Nix のモジュール名は、いまは `home/` 以下の該当ファイルに読み替える。
 

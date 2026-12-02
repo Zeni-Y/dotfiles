@@ -23,7 +23,7 @@ done
 unset _d
 export PATH
 
-# install.sh env が user.env から生成する (DOTFILES_DIR / WINDOWS_USER)
+# install.sh env が user.env から生成する (DOTFILES_DIR)
 # shellcheck disable=SC1091
 [ -r "$HOME/.config/dotfiles/env" ] && . "$HOME/.config/dotfiles/env"
 

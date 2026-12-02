@@ -16,7 +16,7 @@
 # 名前だけの行は mise のレジストリ名。レジストリに無いものは
 # "aqua:<owner>/<repo>" / "github:<owner>/<repo>" / "npm:<pkg>" で直接指定する。
 #
-# root が要るもの (コンパイラ・socat・LibreOffice など) はここではなく
+# root が要るもの (コンパイラ・LibreOffice など) はここではなく
 # packages/ に置く。
 # ─────────────────────────────────────────────────────────────
 
@@ -29,14 +29,14 @@ npm.package_manager = "npm"
 [tools]
 # ─── シェル ───
 # fish 4 系は Rust 製で、関数や補完を本体に埋め込んだ静的バイナリが配られている。
-# 対話 bash / zsh からこれに exec する (~/.config/dotfiles/bashrc)。
+# 対話 bash からこれに exec する (~/.config/dotfiles/bashrc)。
 "aqua:fish-shell/fish-shell" = "latest"
 
 # ─── 検索・テキスト ───
-# Linux (x64) では静的リンクの musl 版を明示的に選ぶ。レジストリ名 (aqua) や
+# x64 では静的リンクの musl 版を明示的に選ぶ。レジストリ名 (aqua) や
 # github: の既定は glibc 版を選び、bat は glibc 2.39 (= Ubuntu 24.04) 以上を要求するため、
 # RHEL 8 (2.28) や Ubuntu 22.04 (2.35) の共有サーバーで動かない。
-# platforms.linux-x64 に限定しているので macOS では既定の選び方のまま。
+# asset_pattern は x86_64 の名前なので platforms.linux-x64 に限定し、arm64 は既定の選び方のまま。
 "github:BurntSushi/ripgrep" = { version = "latest", platforms = { linux-x64 = { asset_pattern = "ripgrep-*-x86_64-unknown-linux-musl.tar.gz" } } }
 "github:sharkdp/fd" = { version = "latest", platforms = { linux-x64 = { asset_pattern = "fd-*-x86_64-unknown-linux-musl.tar.gz" } } }
 "github:sharkdp/bat" = { version = "latest", platforms = { linux-x64 = { asset_pattern = "bat-*-x86_64-unknown-linux-musl.tar.gz" } } }
@@ -60,8 +60,7 @@ direnv = "latest"
 # ─── エディタ ───
 # 公式の Linux 版は glibc 2.34 以上を要求する。neovim-releases は同じ版を古い glibc (2.17) 向けに
 # ビルドし直したもの (neovim 公式の org が出している)。公開が本家より少し遅れることがある。
-"github:neovim/neovim-releases" = { version = "latest", os = ["linux"] }
-neovim = { version = "latest", os = ["macos"] }
+"github:neovim/neovim-releases" = "latest"
 node = "lts"          # mason 経由で入る LSP・フォーマッタの多くが node を要求する。glibc 2.28 以上
 # glibc 2.39 以上を要求し、古い glibc 向けのビルドが無い。古い共有サーバーでは動かず、
 # nvim-treesitter がパーサをビルドできないので、ハイライトは従来の正規表現のものになる

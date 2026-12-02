@@ -102,7 +102,7 @@
 
 ### - [ ] `fish_right_prompt` 長時間コマンド通知
 
-- **概要**: 30 秒以上のコマンドに `notify-send` (Linux) / `osascript` (mac)
+- **概要**: 30 秒以上のコマンドに `notify-send` で通知
 - **参照**: `ref/ryoppippi-dotfiles/fish/functions/fish_right_prompt.fish`
 - **メリット**: 長いビルド/テスト中に他作業可能
 - **デメリット**: nvim 等は除外する判定ロジックが要メンテ

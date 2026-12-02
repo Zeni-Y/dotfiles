@@ -7,11 +7,6 @@ warn() { printf '\033[0;33m!\033[0m %s\n' "$*" >&2; }
 err()  { printf '\033[0;31m✗\033[0m %s\n' "$*" >&2; }
 die()  { err "$@"; exit 1; }
 
-is_darwin() { [ "$(uname -s)" = Darwin ]; }
-
-# WSL1 / WSL2 のどちらでも /proc/version に microsoft が入る
-is_wsl() { grep -qi microsoft /proc/version 2>/dev/null; }
-
 has() { command -v "$1" >/dev/null 2>&1; }
 
 # packages/*.txt を読む。# 以降はコメント、空白区切りで複数書いてもよい

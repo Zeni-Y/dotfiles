@@ -30,7 +30,7 @@
 | --- | --- | --- |
 | Neovim 本体 / node / tree-sitter | mise (`home/.config/mise/config.toml`) | `~/.local/share/mise/installs/` (`~/.local/bin/nvim` の symlink から呼ぶ) |
 | LazyVim が要求する外部コマンドのうち ripgrep / fd / lazygit | mise (同上) | 同上 |
-| 同じく git / gcc / make / curl / unzip | L0 (`packages/apt.txt`。macOS は Xcode CLT) | `/usr/bin` |
+| 同じく git / gcc / make / curl / unzip | L0 (`packages/apt.txt`) | `/usr/bin` |
 | `EDITOR` / `VISUAL` | `home/.config/fish/conf.d/00-dotfiles.fish` / `home/.config/dotfiles/bashrc` | 環境変数 |
 | `vi`・`vim` エイリアス | `home/.config/fish/config.fish` / `home/.config/dotfiles/bashrc` | シェル alias |
 | **エディタ設定 (options / keymaps / plugins)** | **ユーザ (リポジトリ管理外)** | `~/.config/nvim/` |
@@ -305,7 +305,7 @@ bash-language-server と pyright は mise の `npm:` バックエンドでも入
   alias として定義しているだけなので、シェルスクリプト中の `vim ...` は
   システムの vim (あれば) に落ちます。確実に nvim を使いたい箇所では `nvim` と書きます。
 - **mason が落としてくるバイナリは配布元のビルド済みバイナリ**です。
-  普通の Ubuntu / macOS では問題ありませんが、glibc の古い共有サーバでは
+  普通の Ubuntu では問題ありませんが、glibc の古い共有サーバでは
   起動できないものがあるかもしれません (未確認)。nvim 本体は古い glibc (2.17) 向けのビルドを、
   tree-sitter は 2.39 以上を要求するものを入れています (→ README の「既知のハマりどころ」)。その場合は mason を使わず、必要な LSP を
   `home/.config/mise/config.toml` に足して (`npm:` バックエンドなど) `lspconfig` から使うのが確実です。
