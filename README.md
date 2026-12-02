@@ -1,230 +1,286 @@
 # dotfiles
 
-Linux (Ubuntu / Docker / **root の無い共有サーバー**) のホームディレクトリを、
-**root が要るもの・要らないものに分けて**揃える dotfiles です。
+Linux（Ubuntu / Docker / **root 権限のない共有サーバー**）の開発環境を統一的に整えるための dotfiles です。
 
-以前は Nix Flakes + Home Manager で管理していましたが、root の無い共有サーバーで使えないこと、
-Docker で nix-daemon の世話が要ることから、Nix をやめて次の 3 つに置き換えました
-(経緯と比較は [plans/nixless-mise-symlink-redesign.md](plans/nixless-mise-symlink-redesign.md))。
+管理者権限（`sudo`）が必要なパッケージと、不要なツール・設定ファイルを分離して管理しているため、root 権限のない共有サーバーでもそのまま導入できます。
 
-- **mise** — CLI ツールをビルド済みバイナリで入れ、実体を `~/.local/bin` に symlink する (root 不要)。
-  mise は入れるときだけ動き、コマンドの実行時には挟まらない (shims / `mise activate` は使わない)
-- **symlink** — `home/` 以下を `~/` の同じ相対パスへファイル単位で張る (root 不要)
-- **apt の一覧** — root が要るものだけ。root がある環境で人間が入れる
-
-> **補足資料は [docs/](docs/) にまとめています。**
->
-> | ドキュメント | 内容 |
-> | --- | --- |
-> | [docs/setup/ubuntu.md](docs/setup/ubuntu.md) | リモートの Ubuntu / 共有サーバーでのセットアップ手順 |
-> | [docs/terminal/herdr.md](docs/terminal/herdr.md) | herdr の使い方 (タブ / ペイン / workspace)・キーバインド・設定の反映フロー |
-> | [docs/editor/lazyvim.md](docs/editor/lazyvim.md) | Neovim + LazyVim の使い方・dotfiles との責務分担・プラグインのライフサイクル |
-> | [docs/claude-code/claude-code.md](docs/claude-code/claude-code.md) | Claude Code の指示ファイル (CLAUDE.md / rules) の階層と配り方 |
-> | [docs/codex/codex.md](docs/codex/codex.md) | Codex CLI (OpenAI) の導入・認証・AGENTS.md を Claude Code と共通化する配り方 |
-> | [docs/secrets/1password-direnv.md](docs/secrets/1password-direnv.md) | API キー / トークン / .env を 1Password + direnv で管理する |
-> | [docs/archive/nix/](docs/archive/nix/) | Nix 時代の資料 (Nix の概念・fish と Nix の PATH)。再検討するとき用 |
+> **詳細ドキュメント**: 各ツールの使い方や個別ガイドは [docs/](docs/README.md) にまとめています。
 
 ---
 
 ## 目次
 
-1. [何ができるか](#何ができるか)
-2. [層の分け方](#層の分け方)
-3. [ディレクトリ構成](#ディレクトリ構成)
-4. [初回セットアップ](#初回セットアップ)
-5. [日々の運用](#日々の運用)
-6. [どこに何を足すか](#どこに何を足すか)
-7. [既知のハマりどころ](#既知のハマりどころ)
+1. [主な機能・含まれるツール](#1-主な機能含まれるツール)
+2. [初回セットアップ](#2-初回セットアップ)
+3. [セットアップ後の設定（任意）](#3-セットアップ後の設定任意)
+4. [日常の運用](#4-日常の運用)
+5. [カスタマイズ方法（どこに何を追加するか）](#5-カスタマイズ方法どこに何を追加するか)
+6. [仕組みとディレクトリ構成](#6-仕組みとディレクトリ構成)
+7. [よくあるトラブルと対処法](#7-よくあるトラブルと対処法)
+8. [詳細ドキュメント一覧](#8-詳細ドキュメント一覧)
 
 ---
 
-## 何ができるか
+## 1. 主な機能・含まれるツール
 
-| トピック | 中身 |
+| カテゴリ | 内容 | 詳細 |
+| --- | --- | --- |
+| シェル | 対話 bash から fish へ自動切り替え。fisher によるプラグイン管理（autopair / sponge / fzf.fish / **pure** プロンプト）、git・herdr・dotfiles 用の短縮入力（abbreviation） | [fish の補完と短縮入力](docs/shell/fish-abbr.md) |
+| Git / GitHub | `pull.rebase` と `push.autoSetupRemote` を既定で有効化。GitHub との通信は HTTPS + `gh` CLI の認証を使用（コミット署名は行わない） | [GitHub 認証の方針](docs/git/github-auth.md) |
+| リポジトリ / worktree 管理 | `ghq` + `gwq` で clone も worktree も `~/ghq` 配下に集約。`dev` でリポジトリ間をあいまい検索移動、`gwq add` / `gwq cd` で同一リポジトリの worktree 間を移動 | [git worktree 運用ガイド](docs/git/git-worktree.md) |
+| ターミナルマルチプレクサ | [herdr](https://herdr.dev/)（prefix: `Ctrl-q`、セッション永続化、Catppuccin テーマ）。手元のローカル端末の設定は対象外 | [herdr の使い方](docs/terminal/herdr.md) |
+| エディタ | Neovim + [LazyVim](https://www.lazyvim.org/)。初回セットアップ時に starter を自動配置し、以降はユーザー側で自由にカスタマイズ可能 | [Neovim + LazyVim ガイド](docs/editor/lazyvim.md) |
+| CLI ツール | `bat` / `eza` / `fzf` / `zoxide` / `direnv` / `gh` / `op`（1Password） / `lazygit` / `ripgrep` / `fd` / `jq` / `yq` / `yazi` / `btop` / `uv` など | [`home/.config/mise/config.toml`](home/.config/mise/config.toml) |
+| 秘密情報管理 | 1Password CLI（`op`）+ `direnv` の `use op`。平文の `.env` をディスクに置かず、`op://...` 参照のみをリポジトリで管理 | [1Password + direnv ガイド](docs/secrets/1password-direnv.md) |
+| AI コーディングエージェント | Claude Code・Codex CLI・Antigravity CLI（`agy`）。全プロジェクト共通の指示を `home/.claude/` で一元管理し、Claude Code と Codex の両方に配布 | [Claude Code](docs/claude-code/claude-code.md) / [Codex CLI](docs/codex/codex.md) |
+| 文書作成・プレビュー | リモートの Markdown / HTML / 画像 / PDF / 音声をローカルブラウザで見る自作コマンド `hiraku`、日本語 LaTeX（`latexmk`）、LibreOffice による pptx 確認 | [hiraku](docs/cli/hiraku.md) / [latexmk](docs/cli/latexmk.md) |
+
+---
+
+## 2. 初回セットアップ
+
+### 前提条件
+
+- Linux 環境（Ubuntu / Debian 系、または共有サーバー）
+- `git` と `curl` が利用できること
+  - `perl`（Codex 用指示ファイルの生成）と `python3`（`hiraku` コマンド）もあると全機能が利用できます
+
+### 環境ごとの進め方
+
+| 環境 | 進め方 |
 | --- | --- |
-| シェル | bash → fish への自動切替・fish プラグイン (autopair / sponge / fzf.fish / **pure** プロンプト、fisher で管理)・git / herdr / dotfiles の短縮入力 ([abbreviation](docs/shell/fish-abbr.md)) |
-| Git | rebase 既定・push.autoSetupRemote・GitHub とは https で通信し認証は gh の credential helper・コミット署名はしない ([docs/git/github-auth.md](docs/git/github-auth.md)) |
-| ターミナル | [herdr](https://herdr.dev/) (prefix `C-q`, セッション永続化, Catppuccin)。手元のターミナルの設定は対象外 |
-| エディタ | Neovim + [LazyVim](https://www.lazyvim.org/) (初回に starter を取得・`~/.config/nvim` はユーザ管理) |
-| CLI ツール | bat / eza / fzf / zoxide / direnv / gh / op (1Password) / lazygit / ripgrep / fd / jq / yq / yazi / btop / uv |
-| リポジトリ / worktree | ghq + gwq — clone も worktree も `~/ghq` に集約。`dev` で fzf 移動、`gwq add` / `gwq cd` は現在のシェルごと移動する ([docs/git/git-worktree.md](docs/git/git-worktree.md)) |
-| 秘密情報 | 1Password CLI (`op`) + direnv の `use op` — `.env` を平文で置かず、リポジトリには `op://…` の参照だけを置く ([docs/secrets/1password-direnv.md](docs/secrets/1password-direnv.md)) |
-| コーディングエージェント | Claude Code・Codex CLI・Antigravity CLI (`agy`。`install.sh tools` が Google の配布サーバーから入れる)。Claude Code と Codex には全プロジェクト共通の指示を **同じ内容で配る** (`~/.claude/CLAUDE.md` + `~/.claude/rules/` / `~/.codex/AGENTS.md`) ([docs/claude-code/claude-code.md](docs/claude-code/claude-code.md), [docs/codex/codex.md](docs/codex/codex.md)) |
-| 文書 | `hiraku` (リモートのファイルを手元のブラウザで見る)・日本語 LaTeX (latexmk)・LibreOffice での pptx 確認 |
+| Ubuntu など（`sudo` あり） | 下の手順で `./install.sh` を実行し、ステップ 1（システムパッケージ）で `y` を選択 |
+| 共有サーバー（`sudo` なし） | 下の手順で `./install.sh` を実行し、ステップ 1 で `n` を選択（管理者権限不要の項目のみ導入） |
+| Docker 開発環境 | [docker/working/README.md](docker/working/README.md) を参照（イメージビルド時に自動適用） |
 
----
+リモート接続先の Ubuntu や共有サーバーでの詳しい手順は [docs/setup/ubuntu.md](docs/setup/ubuntu.md) もあわせてご覧ください。
 
-## 層の分け方
-
-| 層 | 中身 | root | 置き場所 / 入れ方 |
-| --- | --- | --- | --- |
-| L0 システム | git・コンパイラ・ロケール・python3・LibreOffice・日本語フォント | **要る** | `packages/apt*.txt` → `./install.sh system` (sudo を使う。聞かれて y のときだけ入れる) |
-| L1 ツール | fish / neovim / herdr / claude / codex / agy など CLI 全般 | 要らない | `home/.config/mise/config.toml` → `./install.sh tools` (mise install + `~/.local/bin` へ symlink) |
-| L2 設定 | fish / git / herdr / Claude の指示ファイルなど | 要らない | `home/` → `./install.sh link` (symlink) |
-| L3 生成物 | git の個人情報・Codex の AGENTS.md・fish プラグイン・gwq の fish 統合 | 要らない | `./install.sh link` / `./install.sh post` |
-
-`./install.sh` を引数無しで実行すると、L0 → L2 → L1 → L3 の順に**何をするかを見せて確認しながら**進む。
-**root の無い共有サーバーでは L0 の質問に n と答えて、L1〜L3 だけを入れる。** 欠けたもの (L0) は最後の確認が
-一覧で出す。L0 に依存する機能 (LibreOffice での確認など) はその環境では使えないものとして諦める。
-TeX Live だけは root 無しでも入れられるので `scripts/texlive.sh` を用意している。
-
-| 環境 | 実行するもの |
-| --- | --- |
-| Ubuntu (sudo あり) | `./install.sh` (L0 の質問に y) |
-| 共有サーバー (root 無し) | `./install.sh` (L0 は管理者が入れたものを使う) |
-| Docker ([docker/working](docker/working/README.md)) | Dockerfile が apt を入れ、`./install.sh` を確認無しで流す (端末が無いと L0 を飛ばして通す) |
-
----
-
-## ディレクトリ構成
-
-```
-.
-├── install.sh                 # 入口。root 不要・何度実行してもよい
-├── user.env                   # 個人情報 (git のコミッタ名・メール・GitHub の owner 名)
-├── home/                      # ~/ にそのまま symlink するファイル
-│   ├── .config/
-│   │   ├── mise/config.toml   # L1 のツール一覧
-│   │   ├── fish/              # config.fish / conf.d / functions / fish_plugins
-│   │   ├── dotfiles/          # bashrc (~/.bashrc から 1 行で読む)
-│   │   ├── git/ gh/ bat/ direnv/ gwq/ herdr/ herdr-core/ fontconfig/
-│   │   └── nvim/lua/plugins/  # マシン間で揃えたい LazyVim の spec だけ
-│   ├── .claude/               # ~/.claude/CLAUDE.md と rules/ (全プロジェクト共通の指示)
-│   ├── .local/bin/            # 自作コマンド (hiraku)
-│   ├── .local/share/hiraku/   # hiraku の画面
-│   └── .latexmkrc
-├── packages/                  # L0: apt.txt / apt-office.txt / apt-tex.txt
-├── scripts/
-│   ├── texlive.sh             # root 無しで TeX Live を ~/.local/texlive に入れる
-│   ├── codex-agents.sh        # ~/.codex/AGENTS.md を home/.claude/ から生成
-│   └── lib.sh
-├── docker/
-│   ├── working/               # 常駐開発コンテナ (apt + install.sh を焼き込む)
-│   └── debug/                 # sudo の無いユーザーで install.sh を試す箱
-├── docs/                      # 補足資料
-└── plans/                     # 実装前に書いた計画 (履歴として残す)
-```
-
----
-
-## 初回セットアップ
+### セットアップ手順
 
 ```bash
-# 1. clone (本体のチェックアウトに置く。worktree から install.sh を実行すると拒否される)
+# 1. リポジトリを clone する
+#    ghq の標準レイアウトに配置します（worktree から install.sh を実行するとエラーになります）
 git clone https://github.com/Zeni-Y/dotfiles.git ~/ghq/github.com/Zeni-Y/dotfiles
 cd ~/ghq/github.com/Zeni-Y/dotfiles
 
-# 2. 個人情報を書き換える (自分のフォークなら)
+# 2. 個人情報を編集する（自分のフォークとして使う場合）
 $EDITOR user.env
 
-# 3. 対話式で入れる。段階ごとに何をするかが出るので、y / n で答えて進む
+# 3. 対話形式でセットアップを実行する
+#    各ステップの実行内容が表示されるので、y / n で確認しながら進めます
 ./install.sh
 
-# 4. 新しいシェルを開く (bash から fish に切り替わる)
+# 4. 新しいシェルを起動する（bash から fish に自動で切り替わります）
 exec bash
 ```
 
-`./install.sh` は次の順に進む (確認無しで通すなら `./install.sh -y`。そのとき 1 は飛ばす)。
+### `./install.sh` が行う処理
 
-| 段階 | やること | 既定 |
+`./install.sh` は何度実行しても安全です。引数なしで実行すると、以下の順に確認しながら処理を進めます。
+
+| ステップ | サブコマンド名 | 内容 | 既定 |
+| --- | --- | --- | --- |
+| 1. システムパッケージ | `system` | `packages/apt*.txt` の不足パッケージをグループ（`base` / `office` / `tex`）ごとに表示し、`sudo apt-get` で導入するか確認 | `n` |
+| 2. 設定ファイルの配置 | `link` | `home/` 以下を `~/` へファイル単位でシンボリックリンク。`~/.bashrc` に読み込み用の 1 行を追記し、`user.env` から Git の個人設定を生成 | `Y` |
+| 3. CLI ツールの導入 | `tools` | `mise` を導入して各種 CLI ツールをインストールし、`~/.local/bin` へリンク。完了後に GitHub へのログイン有無を確認 | `Y` |
+| 4. 初期設定・生成物 | `post` | fish プラグイン（fisher）・`gwq` の fish 統合・LazyVim starter・Codex 用の `~/.codex/AGENTS.md` をセットアップ | `Y` |
+| 5. 状態確認 | `check` | 不足しているツールや未リンクの設定ファイルを一覧表示（ファイルの変更は行いません） | 自動実行 |
+
+### 実行時のポイント
+
+- **確認を省略して実行したい場合**: `./install.sh -y` を実行すると、root 権限が不要なステップ（`link` → `tools` → `post` → `check`）を確認なしで一気に実行します（`system` はスキップされます）。Docker ビルドなど端末のない環境でも同じ動作になります。
+- **特定のステップだけ実行したい場合**: `./install.sh link` や `./install.sh tools` のようにサブコマンド名を指定できます（個別指定時は確認を挟みません）。
+- **GitHub API のレート制限について**: ステップ 3 では `mise` がツールのバージョン確認に GitHub API を使用します。未認証だと 1 時間あたり 60 回の制限に達し、一部ツールの取得に失敗することがあります。ステップ 3 の最後に出る確認で `gh auth login` を行うと、失敗したツールを認証トークン付きで自動的に再試行します（すでに `gh` でログイン済みの場合は最初からそのトークンを利用します）。
+- **`mise` 本体の検証**: `./install.sh` は `curl | sh` を使わず、GitHub Releases から指定バージョンのバイナリを取得し、`SHASUMS256.txt` で SHA-256 を検証したうえで `~/.local/bin/mise` に配置します。
+
+> **動作確認状況**: 対話フローおよび `system` / `link` / `check` は仮の `HOME` ディレクトリで動作確認済みです。`tools`（`mise` によるツール導入）・`post`・Docker イメージのビルドは、対話式への変更後の実機確認が未確認です。
+
+---
+
+## 3. セットアップ後の設定（任意）
+
+必要に応じて、セットアップ完了後に以下を実行してください。
+
+| 用途 | 手順 | 詳細 |
 | --- | --- | --- |
-| 1. システムパッケージ | `packages/apt*.txt` の不足を表示し、グループ (base / office / tex) ごとに sudo apt で入れるか聞く | n |
-| 2. 設定ファイル | `home/` を `~/` に symlink・`~/.bashrc` に 1 行・`user.env` から git の個人情報 | Y |
-| 3. CLI ツール | mise を入れてツールを入れる。終わったら GitHub にログインするか聞く | Y |
-| 4. fish プラグインなど | fisher・gwq の fish 統合・LazyVim starter・`~/.codex/AGENTS.md` | Y |
-| (最後) 確認 | 足りないものと、張られていない symlink を表示する | — |
-
-- 公開リポジトリなので clone に認証は要らない。push するマシンでは GitHub へのログインが要る
-  (3 の後に聞かれる。→ [docs/git/github-auth.md](docs/git/github-auth.md))。
-- 3 では mise がツールの版を GitHub API で引く。未認証だと 1 時間 60 回までで、
-  初回に足りなくなることがある。そのとき 3 の後でログインすると、落ちたツールを入れ直す。
-  `gh` にログイン済みなら最初からその token を使う。
-- mise 本体は `install.sh` に書いた版を GitHub Releases から取り、`SHASUMS256.txt` と照合して
-  `~/.local/bin/mise` に置く (`curl | sh` はしない)。
-- 段階は名前で個別にも呼べる (`./install.sh link` など。段階の確認はしない)。日々の運用は下の表。
-
-> **未確認**: `system` / `link` / `check` と対話の流れは仮の HOME で動かして確かめた。
-> `tools` (mise によるツールの導入)、`post`、Docker イメージのビルドは、対話式にしてからは試していない。
+| GitHub への push / private リポジトリの利用 | `gh auth login` を実行（`./install.sh` のステップ 3 完了時にも確認が出ます） | [GitHub 認証の方針](docs/git/github-auth.md) |
+| 1Password CLI による秘密情報の管理 | `op account add` でアカウント登録後、`opsi`（`op signin \| source`）でサインイン | [1Password + direnv ガイド](docs/secrets/1password-direnv.md) |
+| Codex CLI の利用 | `codex login` で認証 | [Codex CLI ガイド](docs/codex/codex.md) |
+| root 権限なしで日本語 LaTeX を使う | `./scripts/texlive.sh` を実行して `~/.local/texlive` へ導入 | [latexmk ガイド](docs/cli/latexmk.md) |
 
 ---
 
-## 日々の運用
+## 4. 日常の運用
 
-| やりたいこと | コマンド (fish の abbr) |
+fish には運用コマンドの短縮入力（abbreviation）を用意しています。カッコ内が短縮入力です。
+
+| やりたいこと | コマンド（fish 短縮入力） |
 | --- | --- |
-| 設定ファイルを直す | リポジトリ側を編集するだけ。symlink なので**即反映** (新しいシェル / ツールの再起動) |
-| `home/` にファイルを足した・消した | `./install.sh link` (`dfi link`)。`dfi` だけなら対話式で全部 |
-| ツールを足した (`config.toml`) | `./install.sh tools` か `mise install` |
-| ツールを更新する | `mise upgrade` → `./install.sh tools` (`mu` が両方やる)・確認は `mise outdated` (`mo`) |
-| mise 本体を更新する | `mise self-update` |
-| `user.env` を直した | `./install.sh link` |
-| 状態を確かめる | `./install.sh check` (`dfc`) |
-| root が要るものを足した (`packages/`) | `./install.sh system` |
-| 設定を戻す | `git log` / `git revert` (世代のロールバックは無い) |
+| 既存の設定ファイルを修正する | リポジトリ内のファイルを編集するだけ（シンボリックリンクのため即反映。シェルや対象ツールを再起動してください） |
+| `home/` にファイルを追加・削除した | `./install.sh link`（`dfi link`）。`dfi` のみだと対話形式で全ステップを実行 |
+| `user.env` を編集した | `./install.sh link` |
+| `home/.config/mise/config.toml` にツールを追加した | `./install.sh tools` |
+| ツールを更新する / 古いツールを確認する | `mise upgrade && ./install.sh tools`（`mu` で両方実行） / 確認は `mise outdated`（`mo`） |
+| `mise` 本体を更新する | `mise self-update` |
+| システムパッケージ（`packages/`）を追加した | `./install.sh system` |
+| 環境の状態や不足を確認する | `./install.sh check`（`dfc`） |
+| 設定を以前の状態に戻す | `git log` / `git revert` を使用（世代ロールバック機能はありません） |
 
 ---
 
-## どこに何を足すか
+## 5. カスタマイズ方法（どこに何を追加するか）
 
-| 種類 | 置き場所 |
+| 追加・変更したいもの | 編集する場所 | 反映コマンド |
+| --- | --- | --- |
+| root 不要で導入できる CLI ツール | `home/.config/mise/config.toml` | `./install.sh tools` |
+| root が必要なシステムパッケージ | `packages/apt.txt`（任意グループは `packages/apt-<group>.txt` を追加し、`install.sh` の `GROUP_DESC` に説明を記載） | `./install.sh system` |
+| ツールの設定ファイル | `home/.config/<tool>/...` | 新規追加時のみ `./install.sh link` |
+| fish の環境変数・PATH | `home/.config/fish/conf.d/00-dotfiles.fish`（bash 側は `home/.config/dotfiles/bashrc`） | シェル再起動 |
+| fish の短縮入力（abbreviation） | `home/.config/fish/conf.d/abbr.fish` | シェル再起動（または `source`） |
+| fish の関数 | `home/.config/fish/functions/<name>.fish` | 新規追加時のみ `./install.sh link` |
+| fish プラグイン | `home/.config/fish/fish_plugins` | `fisher update`（または `./install.sh post`） |
+| 個人情報（Git の名前・メールなど） | `user.env` | `./install.sh link` |
+| Claude Code / Codex 共通の指示 | `home/.claude/`（Codex 側へ新しいファイルを含める場合は `scripts/codex-agents.sh` にも追加） | Claude は新規追加時のみ `./install.sh link`、Codex は `./install.sh post` |
+
+### 基本ルール: ファイル単位でシンボリックリンクする
+
+`~/.config/fish/` や `~/.claude/` には、ツール自身が生成・更新するファイル（`fish_variables` / `settings.json` / `projects/` など）が同居します。ディレクトリごとリンクするとそれらがリポジトリに混ざってしまうため、**必ずファイル単位でシンボリックリンクを張る**設計にしています。
+
+---
+
+## 6. 仕組みとディレクトリ構成
+
+### 3 つの管理方式
+
+このリポジトリは、次の 3 つの仕組みを組み合わせて環境を構築します。
+
+1. **mise（CLI ツール管理・root 不要）**  
+   ビルド済みバイナリを導入し、実体を `~/.local/bin` へシンボリックリンクします。`mise` はインストール・更新時のみ動作し、普段のコマンド実行時には経由しません（実行時オーバーヘッドを避けるため、shims や `mise activate` は使用していません）。
+2. **ファイル単位のシンボリックリンク（設定管理・root 不要）**  
+   `home/` 以下のファイルを `~/` の同じ相対パスへファイル単位でリンクします。
+3. **apt パッケージ一覧（システム基盤・root 必要）**  
+   コンパイラやロケールなど管理者権限が必要なパッケージだけを `packages/apt*.txt` に分離しています。
+
+> **移行の経緯**: 以前は Nix Flakes + Home Manager で管理していましたが、root 権限のない共有サーバーで使えない点や Docker での `nix-daemon` 管理の負担から、現在の構成へ移行しました。経緯と比較の詳細は [plans/nixless-mise-symlink-redesign.md](plans/nixless-mise-symlink-redesign.md) を参照してください。
+
+### 4 つの層（L0〜L3）の役割分担
+
+| 層 | 内容 | root 権限 | 管理場所 / 実行コマンド |
+| --- | --- | --- | --- |
+| **L0: システム** | `git`・コンパイラ・ロケール・`python3`・LibreOffice・日本語フォント | **必要** | `packages/apt*.txt` → `./install.sh system` |
+| **L1: ツール** | `fish` / `neovim` / `herdr` / `claude` / `codex` / `agy` などの CLI 全般 | 不要 | `home/.config/mise/config.toml` → `./install.sh tools` |
+| **L2: 設定** | fish / git / herdr / Claude Code 共通指示などの設定ファイル | 不要 | `home/` → `./install.sh link` |
+| **L3: 生成物** | Git の個人設定・Codex の `AGENTS.md`・fish プラグイン・`gwq` の fish 統合 | 不要 | `./install.sh link` / `./install.sh post` |
+
+root 権限のない環境では L0 をスキップして L1〜L3 だけを導入します。L0 に依存する一部機能（LibreOffice による pptx 確認など）はその環境では利用できませんが、その他のツールやシェル環境は問題なく動作します。TeX Live は root 権限なしでも導入できるため、`scripts/texlive.sh` を別途用意しています。
+
+### ディレクトリ構成
+
+```text
+.
+├── install.sh                 # セットアップの入口（何度実行しても安全）
+├── user.env                   # 個人情報（Git のコミッタ名・メール・GitHub ユーザー名）
+├── home/                      # ~/ にファイル単位でシンボリックリンクする設定ファイル群
+│   ├── .config/
+│   │   ├── mise/config.toml   # L1: CLI ツール一覧
+│   │   ├── fish/              # config.fish / conf.d / functions / fish_plugins
+│   │   ├── dotfiles/          # bash 向け設定（~/.bashrc から 1 行で読み込み）
+│   │   ├── git/ gh/ bat/ direnv/ gwq/ herdr/ herdr-core/ fontconfig/
+│   │   └── nvim/lua/plugins/  # マシン間で共通化したい LazyVim の設定のみ
+│   ├── .claude/               # ~/.claude/CLAUDE.md と rules/（全プロジェクト共通の指示）
+│   ├── .local/bin/            # 自作コマンド（hiraku）
+│   ├── .local/share/hiraku/   # hiraku のサーバー本体・画面
+│   └── .latexmkrc             # 日本語 LaTeX 用の既定設定
+├── packages/                  # L0: apt.txt / apt-office.txt / apt-tex.txt
+├── scripts/
+│   ├── texlive.sh             # root 権限なしで TeX Live を ~/.local/texlive に導入
+│   ├── codex-agents.sh        # home/.claude/ から ~/.codex/AGENTS.md を生成
+│   └── lib.sh                 # スクリプト共通関数
+├── docker/
+│   ├── working/               # 常駐開発コンテナ（apt + install.sh をイメージに組み込み）
+│   └── debug/                 # sudo なしユーザーで install.sh を検証するコンテナ
+├── docs/                      # 各ツール・トピック別の詳細ドキュメント
+└── plans/                     # 設計・移行計画の記録
+```
+
+---
+
+## 7. よくあるトラブルと対処法
+
+### 既存の設定ファイルがある状態で `./install.sh` を実行したらどうなるか
+既存のファイルは上書きせず、`~/.local/share/dotfiles/backup/<日時>/` へ元の相対パスを保ったまま自動で退避します。また、`post` ステップでは `~/.config/fish/` 配下（`functions` / `conf.d` / `completions`）にある管理外ファイルも同じ場所へ退避します。中身を確認して不要であれば、日時ディレクトリごと削除して問題ありません。
+
+### ツール操作によってリポジトリ内のファイルに差分が出た・リンクが切れた
+シンボリックリンク越しに設定ファイルへ書き込むツール（`git config --global`、`fisher install`、`gh config set` など）を実行すると、リポジトリ内の `home/` 配下が直接更新されます。`git status` で差分を確認し、取り込むか戻すかを判断してください。  
+逆に、ファイルを消して作り直す挙動をするツールでは、シンボリックリンクが通常ファイルに置き換わることがあります。その場合は `./install.sh check` で「張られていない」と表示されるため、中身を確認してから `./install.sh link` でリンクを張り直してください。
+
+### worktree から `./install.sh link` を実行するとエラーになる
+仕様です。worktree から実行するとシンボリックリンクの参照先が worktree になり、worktree を削除した瞬間にすべての設定リンクが切れてしまいます。必ず本体のチェックアウトから実行してください。  
+動作確認だけを行いたい場合は、仮のホームディレクトリを指定して実行します。
+```bash
+HOME=$(mktemp -d) ./install.sh --force link
+```
+
+### `git push` が `Authentication failed` で失敗する
+そのマシンでまだ `gh auth login` を実行していません。`gh auth login` で認証を行ってください。  
+また、既存リポジトリの remote URL が `git@github.com:`（SSH）のままになっている場合は、HTTPS に変更してください（手順は [docs/git/github-auth.md](docs/git/github-auth.md)）。
+
+### `ssh <host> <command>`（非対話）で `mise` のツールが見つからない
+Ubuntu の標準 `~/.bashrc` は非対話シェルの場合に先頭で終了するため、末尾に追記した設定まで到達しません。Docker 開発環境では `sshd` の `SetEnv` で補っていますが、それ以外の環境ではログインシェル経由で実行してください。
+```bash
+ssh <host> bash -lc '<command>'
+```
+
+### `claude update` や `herdr update` でツールを更新してよいか
+使わないでください。これらのツールは `mise` でバージョンを管理しているため、自己更新を行うと `mise ls` の管理状態と実体が食い違ってしまいます（Claude Code の自動更新は `DISABLE_AUTOUPDATER=1` で無効化済みです）。更新時は `mise upgrade <tool> && ./install.sh tools`（全ツール一括なら短縮入力 `mu`）を使ってください。  
+※ 例外として `agy`（Antigravity CLI）は `mise` 管理外のため、`agy` 自身の更新機能を使用します。
+
+### Neovim（`~/.config/nvim`）を初期化・作り直したい
+`~/.config/nvim` は dotfiles の管理対象外です（初回のみ LazyVim starter を配置します）。最初から作り直したい場合は、以下を実行してください。
+```bash
+rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
+./install.sh link post
+```
+
+### 古い共有サーバーで一部のツールが起動しない（glibc バージョン不足）
+31 ツールの大半は静的リンク版（musl）を使用しているため、古い環境でも動作します。一部、glibc に動的リンクしているツールの要求バージョンは以下のとおりです（2026-12 時点の実測）。
+
+| ツール | 要求する glibc | 動作しない主な環境 |
+| --- | --- | --- |
+| `tree-sitter` | 2.39 | Ubuntu 22.04 以前・RHEL 9 以前（`nvim-treesitter` でパーサをビルド不可） |
+| `node` | 2.28 | RHEL 7 / CentOS 7（LSP や npm 製ツールも影響） |
+| `claude` | 2.26 | RHEL 7 / CentOS 7 |
+| `nvim`（neovim-releases） / `uv` | 2.17 | ほぼなし |
+
+`bat` / `fd` / `ripgrep` / `eza` / `yazi` は既定だと glibc 版が選ばれるため、`home/.config/mise/config.toml` で Linux（x64）向けに musl 版を明示指定しています。新しいツールを追加した際は `readelf -lW <バイナリ> | rg INTERP` で動的リンクかどうかを確認し、musl 版があればそちらを選択してください。
+
+### 管理対象外のファイルについて
+`~/.claude/settings.json` や auto memory など、ツール自身が頻繁に書き換えるファイルは意図的に管理対象外としています。
+
+> Docker コンテナ固有のトラブルについては、[docker/debug/README.md の「よくあるエラーと対処」](docker/debug/README.md#よくあるエラーと対処) を参照してください。
+
+---
+
+## 8. 詳細ドキュメント一覧
+
+すべてのドキュメントと目的別ガイドは [docs/README.md](docs/README.md) にまとめています。
+
+| ドキュメント | 内容 |
 | --- | --- |
-| root 無しで入る CLI ツール | `home/.config/mise/config.toml` |
-| root が要るもの | `packages/apt.txt` (任意のものは `apt-<group>.txt` を置くとグループになる。説明は `install.sh` の `GROUP_DESC`) |
-| ツールの設定ファイル | `home/.config/<tool>/...` (置いて `./install.sh link`) |
-| fish の環境変数・PATH | `home/.config/fish/conf.d/00-dotfiles.fish` (bash 側は `home/.config/dotfiles/bashrc`) |
-| fish の短縮入力 | `home/.config/fish/conf.d/abbr.fish` |
-| fish の関数 | `home/.config/fish/functions/<name>.fish` |
-| fish プラグイン | `home/.config/fish/fish_plugins` → `fisher update` |
-| 個人情報 | `user.env` |
-| 全プロジェクト共通の Claude / Codex の指示 | `home/.claude/` |
-
-**ファイル単位で symlink する**のが唯一の規則。`~/.config/fish/` や `~/.claude/` には
-ツール自身が書くファイル (`fish_variables` / `settings.json` / `projects/`) が同居するので、
-ディレクトリごとリポジトリに向けない。
-
----
-
-## 既知のハマりどころ
-
-- **ツールが symlink 越しにリポジトリを書き換えることがある。** `git config --global` (`~/.gitconfig` が無いとき)、
-  `fisher install`、`gh config set` などは `home/` のファイルを直接書き換える。`git status` に差分が出たら
-  残すか戻すかを決める。逆に、ツールが「消して作り直す」書き方をすると symlink が実ファイルに置き換わる。
-  `./install.sh check` が「張られていない」と出すので、中身を確かめて `./install.sh link` で張り直す。
-- **既に実ファイルがある場所には、退避してから symlink を張る。** 退避先は
-  `~/.local/share/dotfiles/backup/<日時>/` (元の相対パスのまま)。`~/.config/fish/` の functions / conf.d /
-  completions にある管理外のファイル (古いプラグインのコピーなど) も `post` が同じ場所に退避する。
-  中身を確かめたら日時のディレクトリごと消してよい。
-- **worktree から `./install.sh link` / `env` は実行できない。** symlink の先が worktree になり、
-  worktree を消した瞬間に全部切れるため。試すだけなら `HOME=$(mktemp -d) ./install.sh --force link`。
-- **`ssh <host> <command>` (非対話) では mise のツールが PATH に無い。** Ubuntu の `~/.bashrc` は
-  非対話なら先頭で return するので、末尾に足した 1 行まで届かない。Docker では sshd の `SetEnv` で足している。
-  それ以外は `ssh <host> bash -lc '<command>'` にする。
-- **`~/.config/nvim` は dotfiles 管理外。** 初回だけ LazyVim starter を取得し、以降は触らない。
-  作り直したいときは `rm -rf ~/.config/nvim ~/.local/share/nvim ~/.local/state/nvim` → `./install.sh link post`。
-- **push が `Authentication failed` になる。** そのマシンでまだ `gh auth login` していない。
-  remote が `git@github.com:` のままのリポジトリは ssh-agent が要るので、https に直す
-  (→ [docs/git/github-auth.md](docs/git/github-auth.md))。
-- **`claude update` / `herdr update` などの自己更新は使わない。** バージョンは mise が持っているので、
-  入れ替わると `mise ls` と実体がずれる。Claude Code の自動更新は `DISABLE_AUTOUPDATER=1` で止めている。
-  更新は `mise upgrade <tool>` の後に `./install.sh tools` (abbr の `mu` は全ツールでこの 2 つをまとめて実行)。
-  例外は `agy` で、mise の管理外 (`install.sh tools` が無いときだけ入れる) なので更新は agy 自身に任せる。
-- **共有サーバーの glibc が古いと、一部のツールが動かない。** 31 ツールの大半は静的リンク (musl) を選んでいて
-  どこでも動く。glibc に動的リンクしているものと、要求する glibc の版 (2026-12 時点の実測):
-
-  | ツール | 要求する glibc | 動かない例 |
-  | --- | --- | --- |
-  | tree-sitter | 2.39 | Ubuntu 22.04 以前・RHEL 9 以前 (nvim-treesitter がパーサをビルドできない) |
-  | node | 2.28 | RHEL 7 / CentOS 7 (LSP と npm のツールも道連れ) |
-  | claude | 2.26 | RHEL 7 / CentOS 7 |
-  | nvim (neovim-releases) / uv | 2.17 | ほぼ無い |
-
-  bat / fd / ripgrep / eza / yazi は既定だと glibc 版 (bat は 2.39) が選ばれるので、
-  `home/.config/mise/config.toml` で Linux だけ musl 版を指定している。ツールを足したら
-  `readelf -lW <バイナリ> | rg INTERP` で動的リンクかを確かめ、musl 版があればそちらを選ぶ。
-- **`~/.claude/settings.json` と auto memory は管理外。** Claude Code 自身が書くファイル。
-
-Docker コンテナ固有のトラブルは
-[docker/debug/README.md の「よくあるエラーと対処」](docker/debug/README.md#よくあるエラーと対処) を参照。
+| [docs/setup/ubuntu.md](docs/setup/ubuntu.md) | リモートの Ubuntu / 共有サーバーでのセットアップ手順と SSH agent forwarding |
+| [docs/shell/fish-abbr.md](docs/shell/fish-abbr.md) | fish の補完の仕組みと短縮入力（abbreviation）一覧 |
+| [docs/git/github-auth.md](docs/git/github-auth.md) | GitHub 認証（HTTPS + `gh`）と SSH 鍵の運用方針 |
+| [docs/git/git-worktree.md](docs/git/git-worktree.md) | `ghq` + `gwq` + `herdr` を使った worktree 管理と並列エージェント運用 |
+| [docs/terminal/herdr.md](docs/terminal/herdr.md) | herdr の使い方・キーバインド・設定反映フロー |
+| [docs/editor/lazyvim.md](docs/editor/lazyvim.md) | Neovim + LazyVim の使い方・dotfiles との責務分担・プラグイン管理 |
+| [docs/claude-code/claude-code.md](docs/claude-code/claude-code.md) | Claude Code の指示ファイル（`CLAUDE.md` / `rules/`）の階層と配布方法 |
+| [docs/codex/codex.md](docs/codex/codex.md) | Codex CLI の導入・認証・`AGENTS.md` の共通化 |
+| [docs/secrets/1password-direnv.md](docs/secrets/1password-direnv.md) | 1Password CLI + `direnv` による秘密情報管理 |
+| [docs/cli/hiraku.md](docs/cli/hiraku.md) | リモートの Markdown / 画像 / 音声をローカルブラウザで見る `hiraku` の使い方 |
+| [docs/cli/latexmk.md](docs/cli/latexmk.md) | 日本語 LaTeX（`platex` + `latexmk`）の構築と使い方 |
+| [docker/working/README.md](docker/working/README.md) | 常駐開発用 Docker コンテナの使い方 |
+| [docker/debug/README.md](docker/debug/README.md) | 検証用 Docker コンテナ（sudo なし環境）の使い方 |
+| [docs/archive/nix/](docs/archive/nix/) | 旧 Nix 構成時代の資料（アーカイブ） |
 
 ---
 

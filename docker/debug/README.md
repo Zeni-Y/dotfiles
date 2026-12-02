@@ -1,53 +1,44 @@
-# Docker を使った動作確認
+# Docker を使った動作確認環境（debug）
 
-このディレクトリには **sudo の無いユーザーで素の Ubuntu コンテナ** を立ち上げて、
-`./install.sh` を実機さながらに試すための環境が含まれています。
+このディレクトリには、**`sudo` 権限のないユーザーで最小構成の Ubuntu コンテナ**を起動し、`./install.sh` を安全に検証するための環境が入っています。
 
-> **root の無い共有サーバーを再現する箱**です。ユーザーは sudo グループに入っておらず、
-> apt で入っているのは共有サーバーに大抵あるもの (`git` / `curl` / `perl` / `python3` など) だけ。
-> L0 (`./install.sh system`) を使わずに、L1〜L3 (`./install.sh`) だけでどこまで再現できるかを確かめます。
-> 層の分け方は [plans/nixless-mise-symlink-redesign.md](../../plans/nixless-mise-symlink-redesign.md)。
+**root 権限のない共有サーバーを再現すること**が目的です。コンテナ内のユーザーは `sudo` グループに所属しておらず、事前に導入されているパッケージも共有サーバーで一般的なもの（`git` / `curl` / `perl` / `python3` など）だけに絞っています。L0（`./install.sh system`）を使わずに、L1〜L3（`./install.sh`）だけでどこまで環境を再現できるかを確かめられます。
 
-> Nix 版の debug コンテナは「passwordless sudo 付きで `scripts/setup.sh` (Nix のインストール) を試す」
-> ものでしたが、Nix をやめたので目的が変わりました。
-
-> この README の手順は新しい Dockerfile / `run.sh` に合わせて書き直したもので、
-> **docker でのビルドと `./install.sh` の実行は未確認** です。
+> **動作確認状況**: このドキュメントは Nix 廃止後の新しい `Dockerfile` / `run.sh` に合わせて更新しています。Docker 上でのビルドおよび `./install.sh` の実行は**未確認**です。
 
 ---
 
-## 前提
+## 前提条件
 
-- Docker がインストールされていること ([Docker Desktop](https://www.docker.com/products/docker-desktop/) または Docker Engine)
-- コマンドはすべて **リポジトリルート** から実行します
+- Docker がインストールされていること（[Docker Desktop](https://www.docker.com/products/docker-desktop/) または Docker Engine）
+- コマンドはすべて **リポジトリルート** から実行してください
 
 ```bash
-cd /path/to/dotfiles   # リポジトリルートに移動
+cd /path/to/dotfiles   # リポジトリルートへ移動
 ```
 
 ---
 
 ## ファイル構成
 
-```
+```text
 docker/debug/
-├── Dockerfile   素の Ubuntu 24.04 + 共有サーバーに大抵あるもの + sudo の無いユーザー
-├── run.sh       リポジトリをマウントし、GITHUB_TOKEN つきで起動するラッパー
-└── README.md    このファイル
+├── Dockerfile   Ubuntu 24.04 + 基本パッケージ + sudo 権限のないユーザー
+├── run.sh       リポジトリをマウントし、GITHUB_TOKEN 付きで起動するラッパー
+└── README.md    このドキュメント
 ```
 
 ---
 
 ## クイックスタート
 
-ホスト側のリポジトリをマウントしてコンテナに入るのが標準ワークフローです。
-`docker/debug/run.sh` は初回呼び出し時にイメージが無ければ自動でビルドします。
+ホスト側のリポジトリをマウントしてコンテナに入るのが標準の使い方です。`./docker/debug/run.sh` は、初回実行時にイメージがなければ自動でビルドします。
 
 ```bash
 ./docker/debug/run.sh
 ```
 
-これは内部的に以下を実行しています:
+内部的には以下のコマンドを実行しています。
 
 ```bash
 docker run --rm -it --init \
@@ -56,127 +47,101 @@ docker run --rm -it --init \
   dotfiles-test:<uid>-<gid>
 ```
 
-| 設定 | 内容 |
-|---|---|
-| `-v <リポジトリルート>:...` | ホストのリポジトリを `~/dotfiles` にマウント。編集はそのまま反映される |
-| `-e GITHUB_TOKEN` | ホストの `GITHUB_TOKEN` をコンテナにそのまま引き継ぐ (mise の API 回数制限対策) |
-| `--rm -it` | 終了時にコンテナを破棄、対話シェルとして起動。`~/` に入れたものは抜ければすべて消える |
-| `--init` | tini を PID 1 に置き、ゾンビプロセスの刈り取りとシグナル転送を任せる |
+| オプション | 役割 |
+| --- | --- |
+| `-v <リポジトリルート>:...` | ホストのリポジトリを `~/dotfiles` にマウントします（編集がそのまま反映されます） |
+| `-e GITHUB_TOKEN` | ホストの `GITHUB_TOKEN` をコンテナへ引き継ぎます（`mise` の GitHub API レート制限対策） |
+| `--rm -it` | 対話シェルとして起動し、終了時にコンテナを自動破棄します（コンテナ内の変更は残りません） |
+| `--init` | `tini` を PID 1 として動かし、ゾンビプロセスの回収とシグナル転送を処理します |
 
-ユーザー名は `USERNAME` 環境変数で変えられます (既定 `zenimoto`)。
+ユーザー名は環境変数 `USERNAME` で変更できます（既定: `zenimoto`）。
 
-### 別コマンドを直接実行する
+### コマンドを直接指定して実行する
 
-`run.sh` の引数はそのままコンテナに渡されます (作業ディレクトリは `~/dotfiles`)。
+`run.sh` に渡した引数はそのままコンテナ内で実行されます（作業ディレクトリは `~/dotfiles`）。
 
 ```bash
-./docker/debug/run.sh ./install.sh                 # 共有サーバー相当の環境で一通り入れる
-./docker/debug/run.sh ./install.sh link check  # 手順を選んで実行
+./docker/debug/run.sh ./install.sh             # 共有サーバー相当の環境で一通り検証する
+./docker/debug/run.sh ./install.sh link check  # 特定のステップだけを実行する
 ```
 
-### イメージを手動でビルドし直す
+### イメージを手動で再ビルドする
 
-`run.sh` はイメージ `dotfiles-test:<uid>-<gid>` が無いときだけビルドします。
-Dockerfile を変えたら、イメージを消してから `run.sh` を呼び直します。
+`run.sh` は `dotfiles-test:<uid>-<gid>` イメージが存在しないときだけビルドします。`Dockerfile` を変更した場合は、イメージを削除してから `run.sh` を再実行してください。
 
 ```bash
 docker rmi "dotfiles-test:$(id -u)-$(id -g)"
 ./docker/debug/run.sh
 ```
 
-Dockerfile が行うのは以下だけです:
+`Dockerfile` が行う処理は以下のとおりです（ビルドコンテキストは `docker/debug/` のみで、リポジトリ自体は実行時にマウントします）。
 
-- Ubuntu 24.04 をベースにする
-- `curl` / `xz-utils` / `git` / `ca-certificates` / `perl` / `python3` / `locales` を入れ、`en_US.UTF-8` を生成する
-- ホストと同じ UID/GID で `zenimoto` ユーザーを作る (**sudo グループには入れない**)
-
-ビルドコンテキストは `docker/debug/` だけです (リポジトリはイメージに入れず、起動時にマウントする)。
+- `ubuntu:24.04` をベースイメージにする
+- `curl` / `xz-utils` / `git` / `ca-certificates` / `perl` / `python3` / `locales` を導入し、`en_US.UTF-8` を生成する
+- ホストと同じ UID / GID で `zenimoto` ユーザーを作成する（**`sudo` グループには入れない**）
 
 ---
 
-## 典型的な検証フロー
+## 標準的な検証フロー
 
 ```bash
-# 1. ホスト側でトークンを用意する (無くても進むが、mise の回数制限に当たりやすい)。
-#    平文で打たず、gh か 1Password から渡す
-export GITHUB_TOKEN=$(gh auth token)      # bash。fish なら set -x GITHUB_TOKEN (gh auth token)
+# 1. ホスト側で GITHUB_TOKEN を用意する（なくても動作しますが、mise のレート制限回避に推奨）
+#    トークンを履歴に残さないよう gh や 1Password から取得します
+export GITHUB_TOKEN=$(gh auth token)      # bash の場合（fish なら set -x GITHUB_TOKEN (gh auth token)）
 
-# 2. コンテナに入る (クリーンな状態から試したいときは
-#    一度コンテナを抜けて起動し直す)
+# 2. コンテナを起動する（クリーンな状態からやり直すときは一度抜けて再起動）
 ./docker/debug/run.sh
 
-# --- ここから先はコンテナ内 (~/dotfiles) ---
+# --- ここからコンテナ内（~/dotfiles） ---
 
-# 3. L1〜L3 を一通り入れる
+# 3. 共有サーバー相当として L1〜L3 を一通り実行する
 ./install.sh
 
-# 4. 新しいシェルに切り替える。bash が fish に exec すれば成功
+# 4. 新しいシェルを起動して、bash から fish へ切り替わることを確認する
 exec bash
 
-# 5. 欠けているものを確認する。L0 (cc / soffice / platex など) は
-#    この箱には入らないので ✗ になるのが正しい
+# 5. 不足項目を確認する（L0 の cc / soffice / platex などが ✗ になるのが正常な結果）
 ./install.sh check
 ```
 
-> **注意**: `~/` の symlink はマウントしたホストのリポジトリを指します。
-> コンテナ内で `git config --global ...` を打ったり、`~/.config/` 以下の設定を編集したりすると、
-> **ホストの `home/` 以下のファイルが書き換わります**。終わったらホスト側で `git status` を確認してください。
+> **注意（ホストへの影響）**: コンテナ内の `~/` に張られるシンボリックリンクは、マウントしたホストのリポジトリを指します。コンテナ内で `git config --global ...` や `~/.config/` 配下の編集を行うと、**ホスト側の `home/` のファイルが書き換わります**。検証後はホスト側で `git status` を確認してください。
 
-> ホストで worktree をマウントした場合、worktree の `.git` (ファイル) が指すホストのパスは
-> コンテナから見えないので、コンテナ内の git はリポジトリとして認識しません。
-> そのため `install.sh` の「worktree からは実行しない」判定にも掛からず、そのまま動くはずです (未確認)。
+> **worktree をマウントした場合**: worktree の `.git` ファイルが指すホスト側パスはコンテナ内から参照できないため、コンテナ内の `git` はリポジトリとして認識しません。そのため `install.sh` の worktree ブロックには掛からず動作する想定です（未確認）。
 
 ---
 
 ## よくあるエラーと対処
 
-### mise の段で `403` / `rate limit` が出る、ツールが一部入らない
-
-GitHub API の回数制限 (未認証は 1 時間 60 回)。`GITHUB_TOKEN` を渡して起動し直し、
-`./install.sh tools post check` を流し直します。トークンがコンテナに届いているかは下の
-「`GITHUB_TOKEN` がコンテナ内で空」で確かめます。
+### `mise` の導入時に `403` / `rate limit` が出て一部ツールが入らない
+GitHub API のレート制限（未認証は 1 時間あたり 60 回）に達しています。ホスト側で `GITHUB_TOKEN` を設定してコンテナを起動し直し、`./install.sh tools post check` を再実行してください。トークンがコンテナへ届いているかは下の「`GITHUB_TOKEN` がコンテナ内で空」で確認できます。
 
 ### `fatal: detected dubious ownership in repository at '/home/zenimoto/dotfiles'`
+マウントしたリポジトリの所有者とコンテナ内ユーザーの UID が一致しないときに、`git` の安全チェックで発生します。
 
-マウントしたリポジトリの所有者がホスト側 UID で、コンテナ内ユーザーの
-UID と一致しないと git の所有者チェックに引っかかる。
+`docker/debug/run.sh` はホストの `id -u` / `id -g` を `--build-arg` で渡し、イメージタグ（`dotfiles-test:<uid>-<gid>`）も UID / GID ごとに分けているため、**`./docker/debug/run.sh` から起動し直せば解消**します。
 
-`docker/debug/run.sh` がホストの `id -u` / `id -g` を build-arg で渡し、
-イメージタグ (`dotfiles-test:<uid>-<gid>`) も UID/GID 単位で
-分離しているので、**`./docker/debug/run.sh` で起動し直せば解消**する。
-
-それでも残る (古いイメージを `docker run` で直接呼んでいる等) 場合の緊急回避は、
-設定ファイルに書かず環境変数で渡す (未確認)。`git config --global --add safe.directory ...` は
-使わない。`~/.config/git/config` はマウントしたホストのリポジトリへの symlink なので、
-ホストのファイルが書き換わる。
+古いイメージを直接 `docker run` しているなどの理由で一時的に回避したい場合は、`git config --global` は使わず環境変数で渡してください（未確認）。`~/.config/git/config` はホストのリポジトリへのシンボリックリンクのため、`git config --global` を実行するとホスト側のファイルが書き換わってしまいます。
 
 ```bash
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=/home/zenimoto/dotfiles
 ```
 
-### `GITHUB_TOKEN` がコンテナ内で空
-
+### `GITHUB_TOKEN` がコンテナ内で空になっている
 ホスト側のシェルで `export` されているか確認してください。
 
 ```bash
-echo "${GITHUB_TOKEN:0:4}..."   # ホスト側
-./docker/debug/run.sh bash -c 'echo "${GITHUB_TOKEN:0:4}..."'
+echo "${GITHUB_TOKEN:0:4}..."                                  # ホスト側で確認
+./docker/debug/run.sh bash -c 'echo "${GITHUB_TOKEN:0:4}..."'  # コンテナ側で確認
 ```
 
-### Nix 版のエラー
-
-`big-lock: Permission denied` / `nix-daemon` / `home-manager ... USER: unbound variable` /
-`Existing file ... would be clobbered` / `does not provide attribute` などは、Nix をやめたので起きません。
-`Existing file ... would be clobbered` に当たる状況は、今は `link` が実ファイルを
-`~/.local/share/dotfiles/backup/<日時>/` に退避して止まらずに進みます。
+### 旧 Nix 版で起きていたエラーについて
+`big-lock: Permission denied` / `nix-daemon` / `home-manager ... USER: unbound variable` / `Existing file ... would be clobbered` / `does not provide attribute` などのエラーは、Nix 廃止に伴い発生しなくなりました。既存ファイルがある場合は、`link` ステップが `~/.local/share/dotfiles/backup/<日時>/` へ自動退避して続行します。
 
 ---
 
-## Docker を使わない確認方法 (参考)
+## Docker を使わない簡易検証（参考）
 
-`link` / `rc` / `env` / `check` は、`HOME` を一時ディレクトリに向ければ手元のマシンを汚さずに試せます
-(この方法で確認済み)。`tools` と `post` はネットワークからツールを取ってくるので、
-試すならこの箱 (`run.sh`) の中で行います。
+`link` や `check` の動作確認であれば、`HOME` を一時ディレクトリに差し替えることで手元の環境を汚さずに検証できます（この方法は確認済み）。`tools` や `post` はネットワーク経由でツールを導入するため、この Docker 環境（`run.sh`）で試してください。
 
 ```bash
 tmp=$(mktemp -d)
@@ -184,4 +149,4 @@ HOME=$tmp ./install.sh link check
 ls -la "$tmp/.config/fish"
 ```
 
-worktree から試すときは `--force` を付けます (`HOME=$tmp ./install.sh --force link check`)。
+worktree から試す場合は `--force` を付けます（`HOME=$tmp ./install.sh --force link check`）。
