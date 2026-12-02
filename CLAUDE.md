@@ -16,6 +16,7 @@ worktree・ブランチ・コミット・PR の作法は全プロジェクト共
   ```bash
   S=$(mktemp -d); HOME=$S ./install.sh --force -y link check
   shellcheck -x install.sh scripts/*.sh
+  shellcheck -s bash home/.config/dotfiles/bashrc
   for f in home/.config/fish/**/*.fish home/.config/fish/config.fish; do fish -n $f; end
   ```
 - **`./install.sh system` に y と答えない** (sudo を使う)。端末の無いエージェントの実行では
@@ -53,6 +54,43 @@ worktree・ブランチ・コミット・PR の作法は全プロジェクト共
 置き場所に迷ったら: **root 無しで入るツールは mise、設定ファイルは `home/` の該当パス、
 root が要るものは `packages/`**。
 
+## カスタマイズ方法 (どこに何を追加・変更するか)
+
+設定の追加・変更や日常のメンテナンスは、基本的に Coding Agent が担当する。
+変更したら同じ PR で関連ドキュメントも更新し、マージ後に人間が実行すべき反映コマンドを案内する。
+
+| 追加・変更したいもの | 編集する場所 | 合わせて更新する場所 / 注意点 | マージ後に人間へ案内する反映コマンド |
+| --- | --- | --- | --- |
+| root 不要で導入できる CLI ツール | `home/.config/mise/config.toml` | 古い glibc の共有サーバーでも動くよう、Linux (x64) 向けは musl 版があれば明示指定する (`readelf -lW <バイナリ> \| rg INTERP` で動的リンクの有無を確認) | `./install.sh tools` (`dfi tools`) |
+| root が必要なシステムパッケージ | `packages/apt.txt` | 任意グループを追加するときは `packages/apt-<group>.txt` を作り、`install.sh` の `GROUP_DESC` にも説明を足す | `./install.sh system` |
+| ツールの設定ファイル | `home/.config/<tool>/...` | 必ずファイル単位で symlink されるよう配置する。ツール自身が書き換えるファイルは置かない | 新規追加・削除時のみ `./install.sh link` (`dfi link`) |
+| fish の環境変数・PATH | `home/.config/fish/conf.d/00-dotfiles.fish` | bash 側の `home/.config/dotfiles/bashrc` も必要に応じて同期する | シェル再起動 |
+| fish の短縮入力 (abbreviation) | `home/.config/fish/conf.d/abbr.fish` | `docs/shell/fish-abbr.md` の一覧も同期する | シェル再起動 (または `source`) |
+| fish の関数 | `home/.config/fish/functions/<name>.fish` | — | 新規追加・削除時のみ `./install.sh link` (`dfi link`) |
+| fish プラグイン | `home/.config/fish/fish_plugins` | — | `fisher update` (または `./install.sh post`) |
+| 個人情報 (Git の名前・メールなど) | `user.env` | — | `./install.sh link` (`dfi link`) |
+| Claude Code / Codex 共通の指示 | `home/.claude/` | Codex に常時載せる新規ファイルは `scripts/codex-agents.sh` の `files=(...)` にも追加する。共通ルール内のブランチ接頭辞は必ず `claude/<topic>` で統一する (`scripts/codex-agents.sh` が置換するため) | Claude は新規追加・削除時のみ `./install.sh link`、Codex は `./install.sh post` |
+| ドキュメント | `docs/<topic>.md` | `README.md` と `docs/README.md` の索引も更新 (→ `.claude/rules/docs.md`) | 不要 |
+
+## 日常の運用 (変更種別ごとの反映・メンテコマンド)
+
+エージェントは本体の `$HOME` に対して `./install.sh` を実行しない。
+作業完了後、または人間から運用方法を聞かれたときは、変更内容に応じて以下を案内する (カッコ内は fish 短縮入力)。
+
+| やりたいこと / 変更内容 | 人間が実行するコマンド |
+| --- | --- |
+| 既存の設定ファイルを修正しただけ | コマンド不要 (symlink 越しに即反映。シェルや対象ツールを再起動) |
+| `home/` にファイルを追加・削除した | `./install.sh link` (`dfi link`) ※ `dfi` のみだと対話形式で全段階を実行 |
+| `user.env` を編集した | `./install.sh link` (`dfi link`) |
+| `home/.config/mise/config.toml` にツールを追加・変更した | `./install.sh tools` (`dfi tools`) |
+| 削除したツールを手元から片付ける | `mise uninstall <tool> && ./install.sh tools` |
+| ツールを更新する / 古いツールを確認する | `mise upgrade && ./install.sh tools` (`mu`) / 確認は `mise outdated` (`mo`) |
+| `mise` 本体を更新する | `mise self-update` |
+| システムパッケージ (`packages/`) を追加した | `./install.sh system` |
+| fish プラグインや Codex 向け `AGENTS.md` を再生成する | `./install.sh post` |
+| 環境の状態や不足を確認する | `./install.sh check` (`dfc`) |
+| 設定を以前の状態に戻す | `git log` / `git revert` (世代ロールバック機能は無い) |
+
 ## 意図的にそうしているもの (「きれいにする」提案をしない)
 
 - **symlink はファイル単位。** ディレクトリごとにすると、ツールが同じディレクトリに書くファイル
@@ -84,7 +122,7 @@ root が要るものは `packages/`**。
 | Neovim / LazyVim の責務分担 | [docs/editor/lazyvim.md](docs/editor/lazyvim.md) |
 | Ubuntu / 共有サーバーのセットアップ | [docs/setup/ubuntu.md](docs/setup/ubuntu.md) |
 | コンテナでのエラー / UID 不一致 | [docker/debug/README.md](docker/debug/README.md#よくあるエラーと対処) |
-| その他の既知の罠 | [README.md「7. よくあるトラブルと対処法」](README.md#7-よくあるトラブルと対処法) |
+| その他の既知の罠 | [README.md「6. よくあるトラブルと対処法」](README.md#6-よくあるトラブルと対処法) |
 | Nix 時代の設計と経緯 | [docs/archive/nix/](docs/archive/nix/) |
 
 ドキュメントを書くときの細則は `.claude/rules/docs.md` にある (該当ファイルを開いたときだけ読み込まれる)。

@@ -10,7 +10,7 @@
 1. **システムパッケージ（L0・root 権限が必要）**: コンパイラ・ロケール・`python3` などを `apt` で導入します。`sudo` が使えない共有サーバーでは、確認プロンプトで `n` を選んでスキップします。
 2. **CLI ツール・設定・生成物（L1〜L3・root 権限不要）**: `mise` による CLI ツール導入、`home/` から `~/` へのファイル単位シンボリックリンク、Git の個人設定生成を行います。
 
-層の分け方や設計の背景については、[README.md の「6. 仕組みとディレクトリ構成」](../../README.md#6-仕組みとディレクトリ構成) および [docs/archive/nix/nixless-mise-symlink-redesign.md](../archive/nix/nixless-mise-symlink-redesign.md) を参照してください。
+層の分け方や設計の背景については、[README.md の「5. 仕組みとディレクトリ構成」](../../README.md#5-仕組みとディレクトリ構成) および [docs/archive/nix/nixless-mise-symlink-redesign.md](../archive/nix/nixless-mise-symlink-redesign.md) を参照してください。
 
 ### SSH まわりの方針
 
@@ -169,7 +169,7 @@ ssh-add -l    # 手元の鍵一覧が表示されれば agent forwarding が有�
 `link` ステップは既存の実ファイルを上書きせず自動で退避します。また、`post` ステップでも `~/.config/fish/` 配下の管理外ファイル（古いプラグインや手動作成した関数など）を同じ場所へ退避します。退避された中身を確認し、残したい設定があれば `home/` 側へ取り込んだうえで、日時ディレクトリごと削除して問題ありません。
 
 ### 一部のツールだけ入らない（`入らなかったツールがある`）
-GitHub API のレート制限（3 章参照）のほか、共有サーバーの古い glibc で動作しないバイナリが原因である可能性があります（各ツールの glibc 要件は [README.md の「7. よくあるトラブルと対処法」](../../README.md#7-よくあるトラブルと対処法) を参照してください）。`mise ls` で不足を確認し、その環境で不要なツールであればそのままスキップして問題ありません。fish の設定は存在しないコマンドを `command -q` でガードしているため、シェル自体は正常に動作します。
+GitHub API のレート制限（3 章参照）のほか、共有サーバーの古い glibc で動作しないバイナリが原因である可能性があります（各ツールの glibc 要件は [README.md の「6. よくあるトラブルと対処法」](../../README.md#6-よくあるトラブルと対処法) を参照してください）。`mise ls` で不足を確認し、その環境で不要なツールであればそのままスキップして問題ありません。fish の設定は存在しないコマンドを `command -q` でガードしているため、シェル自体は正常に動作します。
 
 ### `git pull` で `Permission denied (publickey)` が出る
 リポジトリの remote URL が `git@github.com:`（SSH）のままになっています。HTTPS URL へ変更してください（手順は [github-auth.md](../git/github-auth.md)）。
