@@ -17,7 +17,7 @@ worktree・ブランチ・コミット・PR の作法は全プロジェクト共
   S=$(mktemp -d); HOME=$S ./install.sh --force -y link check
   shellcheck -x install.sh scripts/*.sh
   shellcheck -s bash home/.config/dotfiles/bashrc
-  for f in home/.config/fish/**/*.fish home/.config/fish/config.fish; do fish -n $f; end
+  for f in home/.config/fish/config.fish home/.config/fish/*/*.fish; do fish -n "$f"; done
   ```
 - **`./install.sh system` に y と答えない** (sudo を使う)。端末の無いエージェントの実行では
   聞かれずに n 扱いになり、不足を表示するだけなので、それなら可。
@@ -70,7 +70,7 @@ root が要るものは `packages/`**。
 | fish プラグイン | `home/.config/fish/fish_plugins` | — | `fisher update` (または `./install.sh post`) |
 | 個人情報 (Git の名前・メールなど) | `user.env` | — | `./install.sh link` (`dfi link`) |
 | Claude Code / Codex 共通の指示 | `home/.claude/` | Codex に常時載せる新規ファイルは `scripts/codex-agents.sh` の `files=(...)` にも追加する。共通ルール内のブランチ接頭辞は必ず `claude/<topic>` で統一する (`scripts/codex-agents.sh` が置換するため) | Claude は新規追加・削除時のみ `./install.sh link`、Codex は `./install.sh post` |
-| ドキュメント | `docs/<topic>.md` | `README.md` と `docs/README.md` の索引も更新 (→ `.claude/rules/docs.md`) | 不要 |
+| ドキュメント | `docs/<category>/<topic>.md` | `README.md` と `docs/README.md` の索引も更新 (→ `.claude/rules/docs.md`) | 不要 |
 
 ## 日常の運用 (変更種別ごとの反映・メンテコマンド)
 
@@ -98,7 +98,7 @@ root が要るものは `packages/`**。
 - **`~/.bashrc` は奪わず 1 行足すだけ。** 共有サーバーで管理者が配った rc を壊さないため。
 - **chsh で fish にしない。** mise の fish は `/etc/shells` に無く、登録に root が要る。対話 bash から exec する。
 - **mise は入れるときだけ使う。** shims も `mise activate` も使わず、`install.sh tools` が実体を `~/.local/bin` に symlink する。
-  どちらも実行のたび / プロンプトのたびに mise 本体を起動するため (実測は plan の追記)。
+  どちらも実行のたび / プロンプトのたびに mise 本体を起動するため (実測は `docs/archive/nix/nixless-mise-symlink-redesign.md` の追記)。
   `mise upgrade` の後は `./install.sh tools` で張り直す (abbr `mu` が両方やる)。
 - **ツールのバージョンは基本 `latest`。** 固定が必要になったツールだけ `config.toml` に版を書く。
 - **`~/.config/nvim` は原則管理外。** LazyVim starter を初回だけ取得する。
@@ -125,4 +125,4 @@ root が要るものは `packages/`**。
 | その他の既知の罠 | [README.md「6. よくあるトラブルと対処法」](README.md#6-よくあるトラブルと対処法) |
 | Nix 時代の設計と経緯 | [docs/archive/nix/](docs/archive/nix/) |
 
-ドキュメントを書くときの細則は `.claude/rules/docs.md` にある (該当ファイルを開いたときだけ読み込まれる)。
+ドキュメント作成の細則は `.claude/rules/docs.md` を参照。
